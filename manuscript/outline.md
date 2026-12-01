@@ -29,9 +29,13 @@ Decisions this outline applies (`docs/decisions.md`, 2026-12-01):
 - Blind review: no author names, repository links or self-identifying
   citations in the review version.
 
-Length: about 10,000 to 12,000 words including references and tables
-(working budget; the current JIBS limit is still to be verified, see
-`docs/jibs-guidelines-notes.md`). Section headings are unnumbered in the
+Length: the JIBS guideline (verified 2026-12-01, `docs/jibs-guidelines-notes.md`)
+is about 10,000 words counting abstract, text, endnotes and references, with
+tables, figures and online appendices outside the count; the abstract may run
+to 200 words. Section budgets (PI, 2026-12-01, stage 8 decision 6): abstract up
+to 200, introduction 1,100, theory and hypotheses 2,500, method 1,600, results
+1,400, discussion 1,300, about 8,100 words of text, leaving room for the
+references; long measure details go to an appendix. Section headings are unnumbered in the
 rendered manuscript (`_quarto.yml`); the numbers below are for reference only.
 
 Numbers: every number in prose comes from `manuscript/results-facts.md`
@@ -44,7 +48,7 @@ Nothing is typed from memory.
 Two axes of localization: how contingencies sort the staff of international
 joint ventures between their parents and the market `[PI to confirm or replace]`
 
-## Abstract (about 150 words; drafted last)
+## Abstract (up to 200 words; drafted last)
 
 Phenomenon: IJVs can localize their workforce without becoming less
 dependent on their parents, by hiring from the local parent. Question;
@@ -57,7 +61,7 @@ Brexit did not shift hiring in regulatory-facing occupations (H4), though
 the test has limited power. Closing implication for contingency theory in
 IB. No causal wording.
 
-## 1 Introduction (1,200 to 1,500 words; drafted fifth)
+## 1 Introduction (about 1,100 words; drafted fifth)
 
 1. Localization of foreign units is usually measured as the share of host
    nationals, at the level of the unit (`gong2003subsidiary`,
@@ -84,7 +88,7 @@ IB. No causal wording.
 6. Contributions (three, see Discussion), each tied to a literature, and one
    sentence on relevance for managers and policymakers.
 
-## 2 Theory and hypotheses (3,000 to 3,500 words; drafted third)
+## 2 Theory and hypotheses (about 2,500 words; drafted third)
 
 Paragraph plan: `theory-outline.md`, sections A, B, C and D, with the
 hypothesis wording of gate 5, part A1. Structural contingency theory is the
@@ -115,7 +119,7 @@ appear only as IB applications of contingency logic; no microfoundations
 The hypotheses are written as they were registered. The results do not
 change their wording.
 
-## 3 Method (2,000 to 2,500 words; drafted first)
+## 3 Method (about 1,600 words; drafted first)
 
 File: `manuscript/sections/04-study-2-method.qmd` (heading "Method"; the
 file name stays). Sources: gate 4, gate 5 parts A2 to A5 and B, gate 6,
@@ -141,7 +145,7 @@ file name stays). Sources: gate 4, gate 5 parts A2 to A5 and B, gate 6,
    supplement).
 6. Robustness set in brief, with the unknown-history bounds named.
 
-## 4 Results (1,800 to 2,200 words; drafted second)
+## 4 Results (about 1,400 words; drafted second)
 
 Sources: `manuscript/results-facts.md`, `tab-s7-confirmatory`,
 `tab-s7-secondary`, `tab-s7-pretrend`, `tab-s7-honestdid`,
@@ -149,9 +153,8 @@ Sources: `manuscript/results-facts.md`, `tab-s7-confirmatory`,
 
 1. Descriptives: hires by staffing class, the share with no observed
    history (25.9 percent of main-period hires, gate 7) and the
-   unknown-history share by domain `[DATA: descriptive table of the
-   unknown-history share by domain, plan A3 item 1; not yet produced, to be
-   written by a script before drafting]`.
+   unknown-history share by domain (`tab-s7-unknown-history-coord`, written
+   by `code/R/14_unknown_history_domain.R`; full list in the supplement).
 2. H1 and H3: positive within-IJV-year slopes on `coord_dependence`; effect
    sizes in percent and percentage points. In the same paragraph: the sign
    turns negative when every unobserved history is counted as
@@ -168,7 +171,7 @@ Sources: `manuscript/results-facts.md`, `tab-s7-confirmatory`,
    rank of `REG`); exploratory H1 levels result in its own labeled
    paragraph.
 
-## 5 Discussion (1,800 to 2,200 words; drafted fourth)
+## 5 Discussion (about 1,300 words; drafted fourth)
 
 1. Restatement with numbers.
 2. Contributions, revised for the results (proposal; see point 1 for the

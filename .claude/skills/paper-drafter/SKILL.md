@@ -77,7 +77,7 @@ voice_sample_path:     skill academic-writing:academic-writing (sections 1, 2 an
 evidence_gate:         a section is drafted only when the gates of its sources are approved (table in Step 1); results and discussion wait for gate 7, which is PENDING on 2026-12-01
 outline_source:        literature/synthesis/theory-outline.md (revised 2026-11-25) and the gate 5 plan are the current plan of the paper; manuscript/outline.md (2026-10) still describes the cross-partner integration idea and is revised, with the PI's approval, before the first section is drafted
 numbers_source:        every number in prose comes from a named file (results: manuscript/results-facts.md from /results-reporter and tab-s7-*; sample and measures: the gate 6 file, sample-construction logs, data/data-log.md); a number without a source becomes [DATA: what is needed]
-word_budget:           about 10,000 to 12,000 words including references and tables (manuscript/outline.md; JIBS limit to verify); per-section budgets in Step 1, checked after each draft
+word_budget:           about 10,000 words counting abstract, text, endnotes and references, with tables, figures and online appendices outside the count (JIBS guideline, verified 2026-12-01); per-section budgets in Step 1 (PI, 2026-12-01), checked after each draft
 ```
 
 Notes on four values:
@@ -174,15 +174,15 @@ propose the change to the PI instead of working around it.
 Before drafting, answer four questions in the gate 8 file; if any answer is
 no, stop and say what is missing.
 
-| Section | File | Gates that must be approved | Budget (words; proposed by the agent within the 10,000 to 12,000 total, for the PI to confirm) |
+| Section | File | Gates that must be approved | Budget (words; PI, 2026-12-01, docs/decisions.md stage 8 decision 6) |
 |---|---|---|---|
-| Abstract | `00-abstract.qmd` | all sections drafted | about 150 (JIBS limit to verify) |
-| Introduction | `01-introduction.qmd` | G2, G5; G7 for the findings paragraph | 1,200 to 1,500 |
-| Theory and hypotheses | `02-theory-and-hypotheses.qmd` | G2, G5 | 3,000 to 3,500 |
+| Abstract | `00-abstract.qmd` | all sections drafted | up to 200 (JIBS limit) |
+| Introduction | `01-introduction.qmd` | G2, G5; G7 for the findings paragraph | about 1,100 |
+| Theory and hypotheses | `02-theory-and-hypotheses.qmd` | G2, G5 | about 2,500 |
 | Study 1 (qualitative) | `03-study-1-qualitative.qmd` | G3 (not run; stage 3 set aside) | only if `multi_study` is decided yes |
-| Method | `04-study-2-method.qmd` | G4, G5, G6 | 2,000 to 2,500 |
-| Results | `05-results.qmd` | G7 | 1,800 to 2,200 |
-| Discussion | `06-discussion.qmd` | G7 | 1,800 to 2,200 |
+| Method | `04-study-2-method.qmd` | G4, G5, G6 | about 1,600 |
+| Results | `05-results.qmd` | G7 | about 1,400 |
+| Discussion | `06-discussion.qmd` | G7 | about 1,300 |
 
 1. **Gates (`evidence_gate`).** Read the `Status:` line of each gate in the
    table. "APPROVED WITH CHANGES" counts as approved, and its PI notes are
