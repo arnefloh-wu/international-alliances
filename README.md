@@ -53,6 +53,10 @@ results (model estimates only, no licensed rows) from the result files in
 checks the script-written tables and figures against the JIBS conventions,
 writes the results fact sheet and the comparison with the pre-analysis plan
 for `/write-section results`, and drafts the code-only replication README.
+`/paper-drafter` is the section guide of the academic-writer agent inside
+`/write-section`: per section, the sources, the gates that must be approved,
+where numbers come from, and the PI's open decisions; the voice is the
+`academic-writing` skill.
 
 ## Local tooling
 
