@@ -4,6 +4,8 @@
 # 2026-11-25, chat item 14). Ownership and frame data only: no staffing count.
 #
 #   ijv_attributes()   sample subsets, host-country parent, quality flags, listed JVs, S13 exposure
+#   ciq_listing(), listed_any()  Capital IQ listing status (robustness 13d; proposed reading of 2026-12-01)
+#   sample_attributes() robustness samples: sample_part, listing columns, S13 missing outside the exposure files
 #   add_year_vars()    post, anticipation window, shock, event time, main period
 #   coverage_ijv_year() Revelio staff on 30 June over the unconsolidated Orbis headcount
 
@@ -96,6 +98,60 @@ ijv_attributes <- function(ijv, par, fam_info, exposure, orbis) {
   a[, c("d1", "d2") := NULL]
   a[, `:=`(formed_pre2016 = as.integer(formation_year < 2016L), formed_from2021 = as.integer(formation_year >= 2021L))]
   setkey(a, ijv_id)
+  a[]
+}
+
+#' Capital IQ listing status of the Capital IQ-sourced IJVs (robustness 13d; reading
+#' proposed on 2026-12-01 in reviews/gate-6-panel.md, not yet accepted by the PI).
+#' Mirrors the Orbis rule (listing status "Listed", not "Delisted"): an IJV is listed if
+#' its Capital IQ company has a security of the group Equity with a trading item whose
+#' status is Active. Alternative reading, kept as a column for a count: company type
+#' "Public Company". Company id = jv_bvdid without its letter prefix ("CIQ").
+#' @param a table with ijv_id and source; co, sec, ti, ref: the company, security and
+#'   trading-item tables and the reference list of code/R/wrds/17_wrds_ciq_listing.R.
+#' @return one row per IJV of a: ciq_in_pull (1 if the company is in the pull), flag_listed_ciq,
+#'   flag_listed_ciq_public; all NA for Orbis-sourced IJVs, the flags NA outside the pull.
+ciq_listing <- function(a, co, sec, ti, ref) {
+  x <- a[, .(ijv_id, source)]
+  x[, companyid := fifelse(source == "ciq", suppressWarnings(as.numeric(sub("^[A-Za-z]+", "", ijv_id))), NA_real_)]
+  co <- merge(as.data.table(co)[, .(companyid = as.numeric(companyid), companytypeid)], as.data.table(ref$companytype),
+              by = "companytypeid", all.x = TRUE)
+  s <- as.data.table(sec)[, .(securityid = as.numeric(securityid), companyid = as.numeric(companyid), securitysubtypeid)]
+  s <- merge(s, as.data.table(ref$secsubtype)[, .(securitysubtypeid, securitytypeid)], by = "securitysubtypeid", all.x = TRUE)
+  s <- merge(s, as.data.table(ref$sectype)[, .(securitytypeid, securitygroupid)], by = "securitytypeid", all.x = TRUE)
+  s <- merge(s, as.data.table(ref$secgroup), by = "securitygroupid", all.x = TRUE)
+  t <- if (nrow(ti)) merge(as.data.table(ti)[, .(securityid = as.numeric(securityid), tradingitemstatusid)], as.data.table(ref$tistatus),
+                           by = "tradingitemstatusid", all.x = TRUE) else data.table(securityid = numeric(), tradingitemstatusname = character())
+  act <- merge(s[securitygroupname %chin% "Equity"], t[tradingitemstatusname %chin% "Active"], by = "securityid")
+  x[, ciq_in_pull := fifelse(source == "ciq", as.integer(companyid %in% co$companyid), NA_integer_)]
+  x[, flag_listed_ciq := fifelse(ciq_in_pull %in% 1L, as.integer(companyid %in% act$companyid), NA_integer_)]
+  x[, flag_listed_ciq_public := fifelse(ciq_in_pull %in% 1L, as.integer(companyid %in% co[companytypename %chin% "Public Company", companyid]), NA_integer_)]
+  x[, .(ijv_id, ciq_in_pull, flag_listed_ciq, flag_listed_ciq_public)]
+}
+
+#' Combined listed flag: the Orbis rule for Orbis-sourced IJVs (flag_listed) and the Capital
+#' IQ rule for Capital IQ-sourced IJVs (flag_listed_ciq; NA outside the Capital IQ pull).
+listed_any <- function(source, flag_listed, flag_listed_ciq)
+  fifelse(source == "orbis", as.integer(flag_listed), as.integer(flag_listed_ciq))
+
+#' IJV attributes of a robustness sample (core_main plus <sample>_extra; robustness 13b and
+#' 13e). Adds sample_part and the Capital IQ listing columns. The S13 variables come from
+#' ijv_attributes() run on the core_main exposure rows plus the extra sample's rows
+#' (06_shock_exposure.R <sample>_extra, same rule); they are set to missing only for IJVs
+#' outside s13_ids, the IJVs whose ownership data the exposure files were built from.
+#' @param a output of ijv_attributes(); main_ids the IJVs of core_main; extra the label of
+#'   the extra sample; listing output of ciq_listing() for the IJVs of a; s13_ids the IJVs
+#'   covered by the exposure files (default: core_main only).
+S13_COLS <- c("exposed", "s13_third_country", "exposed_no_ie", "exposed_guo", "gb_ie", "pair_exposure", "eu_stake_max",
+              "control_linked", "eu_stake_band", "linked", "linked_alt", "s13_frame_control", "s13_owner_link_dropped",
+              "s13_control", "s13_sample")
+sample_attributes <- function(a, main_ids, extra, listing, s13_ids = main_ids) {
+  a[, sample_part := fifelse(ijv_id %chin% main_ids, "core_main", extra)]
+  i <- which(!a$ijv_id %chin% s13_ids)
+  for (v in S13_COLS) set(a, i, v, NA)
+  a[listing, on = "ijv_id", `:=`(ciq_in_pull = i.ciq_in_pull, flag_listed_ciq = i.flag_listed_ciq,
+                                 flag_listed_ciq_public = i.flag_listed_ciq_public)]
+  a[, flag_listed_any := listed_any(source, flag_listed, flag_listed_ciq)]
   a[]
 }
 

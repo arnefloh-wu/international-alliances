@@ -8,7 +8,7 @@ part,step,n,unit,removed,rule
 2 Spells,with valid 30 June reference years,564,positions,0,positions without a reference year dropped
 2 Spells,IJVs with at least one spell,12,IJVs,"",""
 2 Spells,people with spells at two or more IJVs (each person-IJV pair counted at its IJV),1,people,"",""
-3 Hires,"positions at the matched JV entities (all, incl. stays without a 30 June)",565,positions,1,repeated position_id dropped
+3 Hires,"positions at the matched JV entities (all, incl. stays without a 30 June)",589,positions,1,repeated position_id dropped
 3 Hires,person-IJV pairs in the spell table,563,pairs,"",""
 3 Hires,pairs without any position record at the JV entity,0,pairs,"",dropped
 3 Hires,pairs with a dated first position (hires),562,hires,1,pairs whose positions at the JV all lack a start date dropped
@@ -23,13 +23,13 @@ part,step,n,unit,removed,rule
 3 Hires,"hires without a domain (no usable code, or amendment b)",2,hires,"",""
 3 Hires,hires in occupations with imputed scores (score_imputed),7,hires,"",""
 3 Hires,hires without a Revelio seniority: no level,1,hires,"",""
-4 Histories,history positions read,"1,197",positions,"",""
-4 Histories,after removing repeated position_id,"1,195",positions,2,copies after the first dropped
-4 Histories,positions of hired people,"1,192",positions,"",""
+4 Histories,history positions read,"1,200",positions,"",""
+4 Histories,after removing repeated position_id,"1,198",positions,2,copies after the first dropped
+4 Histories,positions of hired people,"1,193",positions,"",""
 4 Histories,hired people without any history position,0,people,"",""
-4 Histories,with a start date,"1,190",positions,2,positions without a start date cannot precede a hire; dropped
-4 Histories,end date not before start date,"1,189",positions,1,positions ending before they start dropped
-4 Histories,open-ended positions (no end date; treated as held until today),215,positions,"",""
+4 Histories,with a start date,"1,191",positions,2,positions without a start date cannot precede a hire; dropped
+4 Histories,end date not before start date,"1,190",positions,1,positions ending before they start dropped
+4 Histories,open-ended positions (no end date; treated as held until today),216,positions,"",""
 4 Histories,positions at employers not mapped to a Revelio company (count as independent),141,positions,"",""
 4 Histories,positions without a country that converts to ISO 2,24,positions,"",""
 5 Frame,hires classified (all years from formation to 2025),560,hires,"",""

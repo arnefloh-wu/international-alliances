@@ -26,17 +26,33 @@
 # Run from the repository root after 02_build_panel.R:
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R            # real extracts
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R synthetic  # simulated twin
+#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R sample=u10   # robustness 13e (after 02 sample=u10)
+#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R sample=core  # robustness 13b (after 02 sample=core)
 # Outputs (gitignored for real data): the panels above in data/processed/, the
 # sample-construction log data/processed/sample-construction-log-v2.md and the
 # structure report data/interim/panel-structure-v2-2026-12-01.md.
+# Robustness samples (sample=u10, sample=core): the same panels for core_main plus the
+# sample's extra IJVs, tagged v2-<sample> (panel-ijv-domain-year-v2-u10.parquet, ...,
+# sample-construction-log-v2-u10.md, panel-structure-v2-u10-2026-12-01.md), built with
+# the same rules. Extra columns: sample_part on every panel; in the attributes table
+# also the Capital IQ listing columns (ciq_in_pull, flag_listed_ciq,
+# flag_listed_ciq_public, flag_listed_any). IJV-level inputs that do not cover the
+# extra IJVs are missing for them, with logged counts: coverage_ratio (no Orbis
+# headcounts pulled), the resource-dependence variables of IJVs with a parent outside the
+# parent-industry table, and the Capital IQ listing flags of Capital IQ-sourced extra IJVs
+# (outside the listing pull). The S13 variables of the extra IJVs come from
+# data/interim/shock-exposure-ijv-<sample>_extra-2026-12-01.csv (06_shock_exposure.R
+# <sample>_extra: the core_main rule applied to their ownership data; required).
 
 source("code/R/00_setup.R")
 require_pkgs(c("arrow", "countrycode", "readxl"))
 source("code/R/functions/panel_build.R")
 source("code/R/functions/panel_ijv.R")
 source("code/R/functions/resource_dependence.R")
-MODE <- if ("synthetic" %in% commandArgs(trailingOnly = TRUE)) "synthetic" else "real"
-cfg <- panel_config(MODE)
+ARGS <- panel_args()
+MODE <- ARGS$mode
+SAMPLE <- ARGS$sample
+cfg <- panel_config(MODE, SAMPLE)
 dir.create(cfg$out, showWarnings = FALSE, recursive = TRUE)
 t0 <- Sys.time()
 say <- function(...) message(format(Sys.time(), "%H:%M:%S"), " ", sprintf(...))
@@ -47,19 +63,42 @@ prev <- fread(file.path(cfg$interim, sprintf("panel-build-log-%s.csv", cfg$tag))
 L$rows <- split(prev, seq_len(nrow(prev)))
 
 # ---- 1. IJV attributes ---------------------------------------------------------------------
-ijv <- fread(cfg$ijv, colClasses = list(character = "jv_bvdid"), na.strings = "")
+ijv <- fread_all(cfg$ijv, colClasses = list(character = "jv_bvdid"), na.strings = "")
 if ("exposure_group" %in% names(ijv)) ijv[, exposure_group := NULL]
-par <- fread(cfg$parents, colClasses = list(character = c("jv_bvdid", "parent_bvdid", "parent_guo")), na.strings = "")
+par <- fread_all(cfg$parents, colClasses = list(character = c("jv_bvdid", "parent_bvdid", "parent_guo")), na.strings = "")
 par[, host_direct := parent_country == ijv$jv_country[match(jv_bvdid, ijv$jv_bvdid)]]
 fi <- readRDS(file.path(cfg$interim, sprintf("panel-families-%s.rds", cfg$tag)))
 ex <- fread(cfg$exposure, na.strings = "", colClasses = list(character = "jv_bvdid"))
+if (!is.null(SAMPLE)) {
+  # Robustness sample: S13 rows of the extra IJVs from 06_shock_exposure.R <sample>_extra (same rule,
+  # ownership data only), read together with the core_main rows.
+  MAIN_IDS <- fread(cfg$main_ijv, select = "jv_bvdid", colClasses = "character")$jv_bvdid
+  EXTRA_IDS <- setdiff(ijv$jv_bvdid, MAIN_IDS)
+  if (!file.exists(cfg$exposure_extra))
+    stop(sprintf("no S13 exposure file for %s (%s); run code/R/06_shock_exposure.R %s first", cfg$extra, cfg$exposure_extra, cfg$extra), call. = FALSE)
+  exx <- fread(cfg$exposure_extra, na.strings = "", colClasses = list(character = "jv_bvdid"))
+  stopifnot(all(exx$jv_bvdid %chin% EXTRA_IDS), !any(ex$jv_bvdid %chin% EXTRA_IDS))
+  ex <- rbind(ex, exx, use.names = TRUE)
+  log_step(L, "7 Inputs", sprintf("%s IJVs exposed to S13 (main variant) by the rule of 06_shock_exposure.R applied to their ownership data", cfg$extra),
+           exx[shock == "S13" & grepl("^main", variant), uniqueN(jv_bvdid)], "IJVs", basename(cfg$exposure_extra))
+}
 orb <- fread(cfg$orbis, select = c("jv_bvdid", "jv_listed", "jv_isin"), colClasses = "character", na.strings = "")
 A <- ijv_attributes(ijv, par, fi, ex, orb)
 stopifnot(nrow(A) == nrow(ijv))
+if (!is.null(SAMPLE)) {
+  # Robustness sample: sample_part and the Capital IQ listing columns.
+  lst <- ciq_listing(A, arrow::read_parquet(cfg$ciq_company), arrow::read_parquet(cfg$ciq_sec), arrow::read_parquet(cfg$ciq_ti), readRDS(cfg$ciq_ref))
+  A <- sample_attributes(A, MAIN_IDS, cfg$extra, lst, s13_ids = c(MAIN_IDS, EXTRA_IDS))
+  log_step(L, "7 Inputs", sprintf("%s IJVs sourced from Capital IQ, outside the listing pull of 2026-12-01: flag_listed_ciq missing", cfg$extra),
+           A[sample_part != "core_main" & source == "ciq", .N], "IJVs", "the pull covered the Capital IQ-sourced IJVs of core_main")
+}
 staff <- as.data.table(arrow::read_parquet(f_in("staff-ijv-year")))
 hc <- as.data.table(arrow::read_parquet(cfg$headcount))
 IY <- coverage_ijv_year(hc, staff)
 setnames(IY, "jv_bvdid", "ijv_id")
+if (!is.null(SAMPLE))
+  log_step(L, "7 Inputs", sprintf("%s IJVs without any row in the Orbis headcount extract: coverage_ratio missing", cfg$extra),
+           sum(!EXTRA_IDS %chin% hc$jv_bvdid), "IJVs", sprintf("of %s; headcounts were pulled for core_main only", format(length(EXTRA_IDS), big.mark = ",")))
 arrow::write_parquet(A, f_panel("ijv-attributes"))
 arrow::write_parquet(IY, f_panel("ijv-year"))
 
@@ -84,6 +123,22 @@ log_step(L, "7 Regressors", "parents with an OEWS industry (4-digit, combined or
          sprintf("4-digit %d, combined %d, 3-digit %d", pind[route == "4-digit", .N], pind[route == "combined", .N], pind[route == "3-digit", .N]))
 rd_n <- rd_ijv_domain(par, pind, oews_domain_shares(oews, occ, "regulatory_narrow", "REG"), dom$domain)
 rd_b <- rd_ijv_domain(par, pind, oews_domain_shares(oews, occ, "regulatory_broad", "REG_B"), domb$domain)
+if (!is.null(SAMPLE)) {
+  # Parents never looked up in the parent-industry table (extra IJVs): the IJV's resource-dependence
+  # variables are missing, not computed from its other parents (rd_code_missing = 1, coverage flags NA).
+  nocov <- par[, .(all_in = all(parent_bvdid %chin% pind$parent_bvdid)), by = jv_bvdid][all_in == FALSE, jv_bvdid]
+  stopifnot(all(nocov %chin% EXTRA_IDS))
+  for (nm in c("rd_n", "rd_b")) {
+    r <- get(nm)
+    r$cell <- r$cell[!jv_bvdid %chin% nocov]
+    r$ijv[jv_bvdid %chin% nocov, `:=`(rd_code_missing = 1L, rd_all_coded = NA_integer_, rd_any_coded = NA_integer_)]
+    assign(nm, r)
+  }
+  log_step(L, "7 Inputs", sprintf("%s IJVs with a parent outside the parent-industry table: resource-dependence variables missing", cfg$extra),
+           length(nocov), "IJVs", sprintf("%s of %s %s parents have no row (parent industry was pulled for core_main parents only)",
+                                          format(sum(!unique(par[jv_bvdid %chin% EXTRA_IDS, parent_bvdid]) %chin% pind$parent_bvdid), big.mark = ","),
+                                          format(uniqueN(par[jv_bvdid %chin% EXTRA_IDS, parent_bvdid]), big.mark = ","), cfg$extra))
+}
 log_step(L, "7 Regressors", "IJVs with an OEWS-matched code for at least one parent / for every parent",
          sprintf("%s / %s", format(rd_n$ijv[rd_any_coded == 1L, .N], big.mark = ","), format(rd_n$ijv[rd_all_coded == 1L, .N], big.mark = ",")), "IJVs")
 rm(oews); invisible(gc())
@@ -95,6 +150,7 @@ A_panel <- A[, .(ijv_id, host_country, formation_year, source, route, strategic,
                  host_parent, host_parent_in_revelio, host_parent_guo, h3_sample, flag_jv_in_parent_family, flag_listed, usable_30,
                  exposed, s13_sample, s13_control, s13_third_country, owner_level, exposed_no_ie, exposed_guo, uk_host, gb_ie,
                  control_linked, linked, linked_alt, dyad, dyad_all, formed_pre2016, formed_from2021)]
+if (!is.null(SAMPLE)) A_panel[A, on = "ijv_id", sample_part := i.sample_part]
 grains <- list(
   domain    = list(h = "domain",    col = "domain",    file = "ijv-domain-year",    scores = dom,  rd = rd_n, reg = "REG"),
   domain_b  = list(h = "domain_b",  col = "domain",    file = "ijv-domain-b-year",  scores = domb, rd = rd_b, reg = "REG_B"),
@@ -223,7 +279,8 @@ ijv_counts <- A[, .(core_main = .N, with_hire_main = sum(ijv_id %chin% Hm$jv_bvd
                     flag_pre_formation_10y = sum(flag_pre_formation_10y), flag_holding_vehicle = sum(flag_holding_vehicle),
                     flag_size_mismatch = sum(flag_size_mismatch), usable_30 = sum(usable_30), owner_level = sum(owner_level),
                     formed_pre2016 = sum(formed_pre2016), formed_from2021 = sum(formed_from2021))]
-s13 <- A[, .(exposed = sum(exposed), exposed_pairs = uniqueN(pair_exposure[exposed == 1L]),
+A_s13 <- A      # robustness samples: core_main plus the extra IJVs, all S13-coded (per part in parts_md)
+s13 <- A_s13[, .(exposed = sum(exposed), exposed_pairs = uniqueN(pair_exposure[exposed == 1L]),
              exposed_parent_in_revelio = sum(exposed & parent_in_revelio), exposed_h3 = sum(exposed & h3_sample),
              frame_controls = sum(s13_frame_control), controls_no_foreign_direct = sum(s13_frame_control & no_foreign_direct),
              owner_link_dropped = sum(s13_owner_link_dropped), controls = sum(s13_control),
@@ -237,9 +294,22 @@ cov <- IY[year >= 2015L & year <= PANEL_END, .(ijv_years_2015_2025 = .N, with_ra
                                                ijvs_with_ratio = uniqueN(ijv_id[!is.na(coverage_ratio)]),
                                                median_ratio = round(median(coverage_ratio, na.rm = TRUE), 2))]
 kb <- function(x) knitr::kable(x, format = "pipe", format.args = list(big.mark = ","), digits = 4)
-writeLines(c(sprintf("# Panel structure (%s), %s", MODE, format(Sys.Date())), "",
+parts_md <- character()
+if (!is.null(SAMPLE)) {
+  hc_ids <- unique(IY[!is.na(headcount_orbis_u), ijv_id])
+  parts <- A[, .(ijvs = .N, with_hire_main = sum(ijv_id %chin% Hm$jv_bvdid), orbis_sourced = sum(source == "orbis"), ciq_sourced = sum(source == "ciq"),
+                 s13_coded = sum(!is.na(exposed)), exposed = sum(exposed, na.rm = TRUE), exposed_pairs = uniqueN(pair_exposure[exposed %in% 1L]),
+                 s13_control = sum(s13_control, na.rm = TRUE), control_linked = sum(control_linked, na.rm = TRUE), with_headcount = sum(ijv_id %chin% hc_ids),
+                 rd_all_parents_looked_up = sum(!ijv_id %chin% nocov), ciq_in_listing_pull = sum(ciq_in_pull %in% 1L),
+                 flag_listed = sum(flag_listed), flag_listed_ciq = sum(flag_listed_ciq, na.rm = TRUE),
+                 flag_listed_ciq_public = sum(flag_listed_ciq_public, na.rm = TRUE), flag_listed_any = sum(flag_listed_any, na.rm = TRUE),
+                 flag_listed_any_missing = sum(is.na(flag_listed_any))), by = sample_part]
+  parts_md <- c(sprintf("## Robustness sample %s: parts and coverage of the IJV-level inputs", SAMPLE), "",
+                "Extra IJVs outside an input have that input's variables missing (see the sample-construction log, part 7 Inputs).", "", kb(parts), "")
+}
+writeLines(c(sprintf("# Panel structure (%s), %s", if (is.null(SAMPLE)) MODE else sprintf("%s, robustness sample %s", MODE, SAMPLE), format(Sys.Date())), "",
   "Written by `code/R/03_measures.R`. Structural counts only: denominators, cells, flags and the pooled share of each origin class over all hires of 2010 to 2025. Nothing is broken down by exposure, host-country parent, score, domain, level or year (real_data_lock; plan A5).", "",
-  "## IJVs", "", kb(ijv_counts), "", "## S13 exposure and controls (ownership data only)", "", kb(s13), "",
+  "## IJVs", "", kb(ijv_counts), "", parts_md, "## S13 exposure and controls (ownership data only)", "", kb(s13), "",
   "## Panels (main period 2010 to 2025 unless stated)", "", kb(ST), "",
   "## Estimation samples: structure only (main period, at least 5 employees unless stated)", "", kb(SM), "",
   "## Hires of 2010 to 2025: pooled origin classes (primary window, three years)", "", kb(pooled), "",
@@ -249,9 +319,10 @@ writeLines(c(sprintf("# Panel structure (%s), %s", MODE, format(Sys.Date())), ""
 # ---- 5. Sample-construction log ------------------------------------------------------------------
 LT <- log_table(L)
 writeLines(c("# Sample construction log: stage 6 panels", "",
+  if (!is.null(SAMPLE)) c(sprintf("Robustness sample `%s`: `core_main` plus `%s`, built with the rules of the main build (tag `%s`). Not for the confirmatory models.", SAMPLE, cfg$extra, cfg$tag), "") else character(),
   sprintf("Produced by `code/R/02_build_panel.R` and `code/R/03_measures.R` (%s run, %s), following `reviews/gate-5-pre-analysis-plan.md` (pap-v1.1: pap-v1.0 plus the amendments of 2026-12-01). Counts at every step from the matched frame (`core_main`) to the final panels, with the rule that removed each group of rows. Structural counts only.", MODE, format(Sys.Date())), "",
   "| Part | Step | n | Unit | Removed | Rule |", "|---|---|---|---|---|---|",
   LT[, sprintf("| %s | %s | %s | %s | %s | %s |", part, step, n, unit, fifelse(is.na(removed), "", removed), rule)], "",
-  "## IJV subsets and S13 groups", "", kb(ijv_counts), "", kb(s13), "", "## Panels", "", kb(ST), "",
+  "## IJV subsets and S13 groups", "", kb(ijv_counts), "", parts_md, kb(s13), "", "## Panels", "", kb(ST), "",
   "## Estimation samples (structure only)", "", kb(SM)), cfg$log)
 say("03_measures.R done (%s) in %.1f minutes", MODE, as.numeric(difftime(Sys.time(), t0, units = "mins")))

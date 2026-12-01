@@ -417,7 +417,7 @@ n_not_obs`; `n_not_obs = n_entrant + n_unknown`; `n_obs` = the six categories;
 | `host_parent_in_revelio` | the host-country parent itself has a Revelio entity (H3 robustness) |
 | `h3_sample` | `host_parent` and `parent_in_revelio` (H3 sample) |
 | `flag_jv_in_parent_family` | matched entity in a parent's Revelio family (831 IJVs; kept in the main sample, audit of 2026-11-26; dropping them is robustness 11) |
-| `flag_listed` | listed JV (gate 4, decision 2): Orbis status `Listed` for Orbis-sourced IJVs; an ISIN on record for Capital IQ-sourced IJVs (`listed_basis` in the attributes table). The frame holds no ISIN for any Capital IQ-sourced IJV, so in the 2026-11-26 build only Orbis-sourced IJVs are flagged |
+| `flag_listed` | listed JV (gate 4, decision 2): Orbis status `Listed` for Orbis-sourced IJVs; an ISIN on record for Capital IQ-sourced IJVs (`listed_basis` in the attributes table). The frame holds no ISIN for any Capital IQ-sourced IJV, so in the 2026-11-26 build only Orbis-sourced IJVs are flagged. A Capital IQ listing status is in `ijv-listing-ciq-v1.parquet` ("Capital IQ listing" below) |
 | `usable_30` | Revelio headcount of the matched entity at least 30 (robustness 13e) |
 | S13 variables | as in "Shock" above; `dyad` and `dyad_all` (host plus all foreign direct parent countries, robustness 3) |
 | `formed_pre2016`, `formed_from2021` | formation year before 2016 (robustness 15f); from 2021 |
@@ -453,6 +453,56 @@ Interim files of `02_build_panel.R` (person level, gitignored):
 classification), `panel-stock-<grain>-v2.parquet`, `panel-staff-ijv-year-v2.parquet`,
 `panel-families-v2.rds`, `panel-build-log-v2.csv`.
 
+### Robustness samples `u10` and `core` (2026-12-01)
+
+`02_build_panel.R sample=<s>` and `03_measures.R sample=<s>` build the same
+panels for `core_main` plus the extra IJVs of a robustness sample, with the
+rules of the v2 build (amendment b included): `s = u10` adds `u10_extra` (1,453
+IJVs with 10 to 19 Revelio employees; robustness 13e, usability threshold 10),
+`s = core` adds `core_extra` (2,184 `core` IJVs outside `core_main`; robustness
+13b). Inputs: the main matched tables plus `ijv-matched-`, `ijv-parents-` and
+`ijv-employee-spells-v3-<s>_extra-2026-10-09` (`09_build_matched_dataset.R`);
+histories, education and O\*NET codes from the main extract folders and the
+sample folders `data/raw/revelio-{histories,education,jv-positions-onet}-<s>_extra-2026-12-01/`
+together (`18_wrds_robustness_pulls.R` pulled only people and positions not
+already in the main extracts; a repeated `position_id` or education record is
+counted once); JV positions, parent families (`full-parent-groups-v3`, which
+covers every in-Revelio parent of both extra samples), the frame and the
+contingency scores from the main files. Outputs carry the tag `v2-<s>`:
+`data/processed/panel-ijv-<grain>-year-v2-<s>.parquet` (the seven grains),
+`panel-ijv-attributes-v2-<s>.parquet`, `panel-ijv-year-v2-<s>.parquet`,
+`sample-construction-log-v2-<s>.md`; `data/interim/panel-hires-v2-<s>.parquet`,
+`panel-stock-<grain>-v2-<s>.parquet`, `panel-staff-ijv-year-v2-<s>.parquet`,
+`panel-families-v2-<s>.rds`, `panel-build-log-v2-<s>.csv`,
+`panel-structure-v2-<s>-2026-12-01.md`. The `core_main` rows equal the v2 files
+column by column (`code/R/tests/check_sample_panels.R`). Robustness checks only;
+the confirmatory models use the v2 main panels.
+
+| Variable | Where | Definition |
+|---|---|---|
+| `sample_part` | every panel and the attributes (sample builds only) | `core_main` or the extra sample (`u10_extra`, `core_extra`) |
+| S13 variables (`exposed`, `s13_third_country`, `exposed_no_ie`, `exposed_guo`, `gb_ie`, `pair_exposure`, `eu_stake_max`, `eu_stake_band`, `control_linked`, `linked`, `linked_alt`, `s13_frame_control`, `s13_owner_link_dropped`, `s13_control`, `s13_sample`, `dyad`) and the year variables built on `exposed` | panels, attributes | coded for extra IJVs exactly as for `core_main`: `ijv_attributes()` reads the core_main exposure file (2026-11-24) plus `data/interim/shock-exposure-ijv-<s>_extra-2026-12-01.csv`, written by `06_shock_exposure.R <s>_extra` (the six S13 variants of the core_main rule applied to the extra IJVs' own host and parent countries from the matched tables; same columns `shock`, `variant`, `jv_bvdid`, `pair`, `onset`; no pull). The sample branch reproduces the 2,074 core_main S13 rows exactly when pointed at the core_main tables. `03_measures.R sample=<s>` stops if the file is missing. Main variant: 78 exposed `u10_extra` IJVs (18 pairs), 271 exposed `core_extra` IJVs (25 pairs) |
+| `coverage_ratio` | IJV-year | missing for extra IJVs: the Orbis headcount extract (2026-11-23) covers `core_main` only |
+| `rd_core`, `rd_ratio`, `rd_core_hcp`, `rd_ratio_hcp`, `rd_all_coded`, `rd_any_coded` | domain panels | missing (and `rd_code_missing` = 1) for an IJV with a parent outside the parent-industry table (rule v2 was run on `core_main` parents); an extra IJV whose parents are all `core_main` parents keeps its values |
+| `ciq_in_pull`, `flag_listed_ciq`, `flag_listed_ciq_public`, `flag_listed_any` | attributes (sample builds); `ijv-listing-ciq-v1.parquet` (main) | see "Capital IQ listing" below; the Capital IQ flags are missing for Capital IQ-sourced extra IJVs (the listing pull covered `core_main`) |
+
+### Capital IQ listing (robustness 13d; proposed rule, 2026-12-01)
+
+`code/R/03b_listing_ciq.R` writes `data/processed/ijv-listing-ciq-v1.parquet`
+(one row per `core_main` IJV; join to the v2 panels on `ijv_id`, which equals
+`jv_bvdid`) from the tables of `code/R/wrds/17_wrds_ciq_listing.R`, and pooled
+counts to `data/interim/listing-ciq-v1-2026-12-01.md`. The rule is a proposal
+in `reviews/gate-6-panel.md`, not yet accepted by the PI. The existing
+`flag_listed` is unchanged.
+
+| Variable | Definition |
+|---|---|
+| `ijv_id`, `source`, `flag_listed` | key, frame source, and the existing listed flag (Orbis status `Listed`; ISIN proxy for Capital IQ-sourced IJVs) |
+| `ciq_in_pull` | Capital IQ-sourced IJV whose company (id = `jv_bvdid` without `CIQ`) is in the Capital IQ company pull; missing for Orbis-sourced IJVs |
+| `flag_listed_ciq` | proposed rule, mirroring the Orbis rule (`Listed`, not `Delisted`): the company has a security of the group `Equity` (`ciqsecuritysubtype` to `ciqsecuritytype` to `ciqsecuritygroup`) with a trading item whose status is `Active`; missing for Orbis-sourced IJVs and outside the pull |
+| `flag_listed_ciq_public` | alternative reading, for a count: company type `Public Company`; missing as above |
+| `flag_listed_any` | `flag_listed` for Orbis-sourced IJVs, `flag_listed_ciq` for Capital IQ-sourced IJVs (missing outside the pull) |
+
 ### Synthetic twin (2026-11-26)
 
 `code/R/tests/synthetic_panel_build.R` (seed 20261126) writes made-up input
@@ -464,3 +514,16 @@ write their outputs to its `build/` folder. `code/R/tests/check_panel_build.R`
 runs all three and checks the seeded cases, the identities, the cell sums and
 the schema against the stage 5 simulated panel
 (`data/synthetic/panel-build-test-synthetic-2026-11-26.md`).
+Since 2026-12-01 the same script also writes a synthetic robustness sample
+`u10_extra` (three extra IJVs, files with the suffix `-u10_extra`, sample
+folders for histories, education and O\*NET codes, an S13 exposure file
+`shock-exposure-ijv-u10_extra.csv`, synthetic Capital IQ listing tables, six
+seeded people in `seeded-cases-u10_extra.csv`: a history in the
+sample folder, in the main folder, in both; education in either folder; a hire
+before the formation year). The block draws no random numbers, so the main
+synthetic tables are unchanged apart from the extra rows that the real layout
+also has (the JV-position file, the family table, the frame, and the main
+history and education parts for people already in the main extracts).
+`check_panel_build.R` runs 02 and 03 with `synthetic sample=u10` and
+`03b_listing_ciq.R synthetic` and checks those cases, the missing IJV-level
+inputs, the listing rule and that every `core_main` row equals the main build.

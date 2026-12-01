@@ -116,6 +116,9 @@ Rscript code/R/wrds/14_wrds_onet_code.R v3             # Revelio O*NET codes for
 Rscript code/R/tests/synthetic_parent_industry.R      # simulated twin of the parent industry pull and a test of the holding rule
 Rscript code/R/wrds/15_wrds_parent_industry.R         # Orbis industry codes of the parents and owners; runs 16 if needed; resolves rule v2 (about two minutes)
 Rscript code/R/wrds/16_wrds_ciq_parent_industry.R     # Capital IQ industry tree for the Capital IQ parents (called by 15 if missing)
+Rscript code/R/wrds/17_wrds_ciq_listing.R              # listing status of the Capital IQ-sourced IJVs (robustness 13d)
+Rscript code/R/wrds/09_build_matched_dataset.R v3 u10_extra    # matched tables of a robustness sample (also core_extra)
+Rscript code/R/wrds/18_wrds_robustness_pulls.R u10_extra       # histories, education, O*NET codes of a robustness sample (also core_extra)
 Rscript code/R/07_contingency_scores.R                 # contingency scores and domains from O*NET alone (no staffing data)
 Rscript code/R/08_feasibility_reg_cells.R              # stage 5 feasibility count for H4: REG cells by exposure group, structural counts only
 Rscript code/R/09_audit_parent_family_sample.R         # audit worksheet: 100 of the IJVs filed in a parent's Revelio family (seed 20261125; never overwrites a coded sheet)
@@ -127,6 +130,12 @@ Rscript code/R/02_build_panel.R                        # stage 6, step 1: hires,
 Rscript code/R/03_measures.R                           # stage 6, step 2: cell-year panels, IJV and S13 variables, scores, sample-construction log
 Rscript code/R/tests/check_panel_build.R real          # schema of the real panels against the stage 7 helpers (reads column names only)
 Rscript code/R/tests/check_panel_recompute.R          # independent recomputation of the staffing frame for 150 random IJVs (agreement counts only)
+Rscript code/R/03b_listing_ciq.R                       # Capital IQ listing status of core_main as a table to join to the v2 panels (robustness 13d; proposed rule)
+Rscript code/R/06_shock_exposure.R u10_extra           # S13 exposure rows of the extra IJVs of a robustness sample, core_main rule, ownership data only (also core_extra; needed by 03 sample=...)
+Rscript code/R/02_build_panel.R sample=u10             # robustness 13e: step 1 on core_main plus u10_extra (about 4 minutes; sample=core for robustness 13b)
+Rscript code/R/03_measures.R sample=u10                # robustness 13e: step 2, panels tagged v2-u10 (sample=core: v2-core)
+Rscript code/R/tests/check_panel_build.R real sample=u10       # schema of the u10 panels against the stage 7 helpers and the v2 panels (column names only)
+Rscript code/R/tests/check_sample_panels.R sample=u10  # core_main rows of the u10 build equal the v2 main build (PASS or FAIL per file only)
 Rscript code/R/wrds/06_ingest_external_jvs.R           # optional: add external deal lists (frame v4)
 Rscript code/R/wrds/03_wrds_full_sample.R v4           # optional: match the external additions
 Rscript code/R/tests/test-functions.R                  # function checks, all should print PASS
@@ -140,7 +149,7 @@ Rscript code/R/tests/test-functions.R                  # function checks, all sh
 | `03_wrds_full_sample.R [v1\|v2\|v3\|v4]` | step 02 for v1, step 05 for v2 and v3, step 06 for v4 | `data/processed/sample-ijv-*.csv`, `sample-construction-log*.md`, career-history parts |
 | `07_manual_match_list.R [version]` | step 03 | `data/interim/manual-match-list-*.csv` |
 | `08_triage_manual_candidates.R` | step 07 | `data/raw/manual/manual-matches-claude-*.csv` (gitignored), `data/interim/manual-triage-claude-*.csv` |
-| `09_build_matched_dataset.R [version]` | step 03 (and the history parts it downloads) | `data/processed/ijv-matched-*.csv`, `ijv-parents-*.csv`, `ijv-employee-spells-*.parquet`, `dataset-manifest-*.md` |
+| `09_build_matched_dataset.R [version] [sample]` | step 03 (and the history parts it downloads) | `data/processed/ijv-matched-*.csv`, `ijv-parents-*.csv`, `ijv-employee-spells-*.parquet`, `dataset-manifest-*.md` |
 | `10_boardex_coverage.R [version]` | step 09, WRDS | `data/interim/boardex-coverage-*.csv`, `boardex-coverage-summary-*.md`, BoardEx pulls cached in `data/raw/` |
 | `12_wrds_headcount_education.R [version] [orbis] [education]` | step 09, WRDS | `data/raw/orbis-jv-headcounts-*.parquet`, `data/raw/revelio-education-full-*/` (parquet parts), `data/interim/wrds-headcount-education-log-*.md` |
 | `11_staffing_tabulations.R [version]` | steps 09 and 10; step 12 for the entrant and annual-headcount tables | `data/interim/staffing-tabulations-*.md` and the csv tables in the folder of the same name |
@@ -151,6 +160,8 @@ Rscript code/R/tests/test-functions.R                  # function checks, all sh
 | `tests/synthetic_parent_industry.R` | none | `data/synthetic/orbis-parent-industry-synthetic-*.parquet`, `ijv-parents-guo-synthetic-*.parquet` |
 | `15_wrds_parent_industry.R [pull] [secondary] [resolve]` | step 09, WRDS; step 16; `data/raw/external/census-naics-concordances-*/` | `data/raw/orbis-parent-industry-*.parquet`, `orbis-parent-industry-core-secondary-*.parquet`, `data/interim/parent-industry-v2-*.csv`, `data/interim/wrds-parent-industry-log-*.md` |
 | `16_wrds_ciq_parent_industry.R` | step 09, WRDS | `data/raw/ciq-parent-industry-tree-*.parquet`, `ciq-industry-subtype-*.parquet`, `ciq-industry-to-sic-*.parquet` |
+| `17_wrds_ciq_listing.R` | step 09, WRDS | `data/raw/ciq-jv-company-*.parquet`, `ciq-jv-securities-*.parquet`, `ciq-jv-tradingitems-*.parquet`, `ciq-listing-reference-*.rds`; log `data/interim/wrds-ciq-listing-log-*.md` |
+| `18_wrds_robustness_pulls.R <u10_extra\|core_extra>` | step 09 run with the same sample, WRDS | `data/raw/revelio-histories-<sample>-*/`, `revelio-education-<sample>-*/`, `revelio-jv-positions-onet-<sample>-*/` (parts); log `data/interim/wrds-robustness-pulls-log-*.md` |
 | `07_contingency_scores.R` | step 14 (lookup) and the O\*NET 31.0 download | `data/processed/contingency-scores-occupation-*.csv`, `contingency-scores-domain-*.csv`, `data/interim/contingency-scores-*.md` |
 | `08_feasibility_reg_cells.R` | steps 07 and 14, `06_shock_exposure.R` | `data/interim/feasibility-reg-cells-*.md` (aggregate counts) |
 | `09_audit_parent_family_sample.R [overwrite]` | steps 03 and 09 | `data/interim/audit-parent-family-worksheet-*.xlsx` and `.csv` (licensed, gitignored); coding guide `docs/coauthor-notes/audit-parent-family-guide-*.qmd` |
@@ -160,7 +171,12 @@ Rscript code/R/tests/test-functions.R                  # function checks, all sh
 | `tests/synthetic_panel_build.R` | nothing | `data/synthetic/panel-build-synthetic-2026-11-26/` (simulated inputs of the panel build with seeded failures and their expected results) |
 | `02_build_panel.R [synthetic]` | steps 09, 14, 12 (education), 07; `06_shock_exposure.R` | `data/interim/panel-hires-v2.parquet`, `panel-stock-<grain>-v2.parquet`, `panel-staff-ijv-year-v2.parquet`, `panel-build-log-v2.csv` (person level, gitignored); with `synthetic`, the same in the synthetic folder |
 | `03_measures.R [synthetic]` | `02_build_panel.R`, steps 15 (parent industry), 11 (rater scores), the OEWS download | `data/processed/panel-ijv-{domain,domain-b,level,level-b,seniority,function,role50}-year-v2.parquet`, `panel-ijv-attributes-v2.parquet`, `panel-ijv-year-v2.parquet`, `sample-construction-log-v2.md`; `data/interim/panel-structure-v2-2026-12-01.md` (structural counts) |
-| `tests/check_panel_build.R [real]` | nothing (synthetic); the real panels (`real`, schema only) | `data/synthetic/panel-build-test-synthetic-2026-11-26.md`; `data/interim/panel-schema-check-v2-2026-12-01.md` |
+| `02_build_panel.R sample=<u10\|core> [synthetic]` | as above, plus step 09 and `18_wrds_robustness_pulls.R` run on `<sample>_extra` | `data/interim/panel-hires-v2-<sample>.parquet`, `panel-stock-<grain>-v2-<sample>.parquet`, `panel-staff-ijv-year-v2-<sample>.parquet`, `panel-families-v2-<sample>.rds`, `panel-build-log-v2-<sample>.csv` |
+| `06_shock_exposure.R [u10_extra\|core_extra]` | step 09 (with the sample for the argument), frame v3 | no argument: core_main exposure and rescoring counts (stage 5a); with a sample: `data/interim/shock-exposure-ijv-<sample>-2026-12-01.csv` (S13 rows only) |
+| `03_measures.R sample=<u10\|core> [synthetic]` | `02_build_panel.R sample=<sample>`; `06_shock_exposure.R <sample>_extra`; step 17 (Capital IQ listing) | `data/processed/panel-ijv-<grain>-year-v2-<sample>.parquet` (seven grains), `panel-ijv-attributes-v2-<sample>.parquet` (with `sample_part` and the Capital IQ listing columns), `panel-ijv-year-v2-<sample>.parquet`, `sample-construction-log-v2-<sample>.md`; `data/interim/panel-structure-v2-<sample>-2026-12-01.md` |
+| `03b_listing_ciq.R [synthetic]` | `03_measures.R`; step 17 | `data/processed/ijv-listing-ciq-v1.parquet` (one row per `core_main` IJV); `data/interim/listing-ciq-v1-2026-12-01.md` (pooled counts) |
+| `tests/check_panel_build.R [real] [sample=<u10\|core>]` | nothing (synthetic, which also builds the synthetic sample u10); the real panels (`real`, schema only) | `data/synthetic/panel-build-test-synthetic-2026-11-26.md`; `data/interim/panel-schema-check-v2-2026-12-01.md`, `panel-schema-check-v2-<sample>-2026-12-01.md` |
+| `tests/check_sample_panels.R sample=<u10\|core> [synthetic]` | `03_measures.R sample=<sample>` and the v2 main build | `data/interim/panel-sample-equality-check-v2-<sample>-2026-12-01.md` (PASS or FAIL per file, row and column counts) |
 | `tests/check_panel_recompute.R [n_ijv]` | `02_build_panel.R` | `data/interim/panel-recompute-check-v2-2026-12-01.md` (agreement counts) |
 | `06_ingest_external_jvs.R` | frame v3 and files in `data/raw/external/` | `data/interim/wrds-ijv-frame-v4-*.csv` |
 | `04_wrds_route_sizing.R` | WRDS | `data/interim/route-sizing-*.csv` (a one-off sizing exercise) |
@@ -171,7 +187,9 @@ The sample table has one row per IJV. The columns to start with are `tier`
 `admitted_by`. Definitions are in `data/codebook.md`.
 
 `code/R/02_build_panel.R` and `03_measures.R` build the stage 6 panels (run
-order above); `04_estimate.R` and `05_robustness.R` are the scripts of stage 7,
+order above); with `sample=u10` or `sample=core` they build the robustness
+panels 13e and 13b (`core_main` plus the sample's extra IJVs, same rules, tag
+`v2-<sample>`) without touching the v2 main files; `04_estimate.R` and `05_robustness.R` are the scripts of stage 7,
 run by `/estimate` after gate 6.
 `04_estimate.R` already holds the models of the draft hypotheses (functions in
 `code/R/functions/estimation.R`) and runs now only on simulated panels; without

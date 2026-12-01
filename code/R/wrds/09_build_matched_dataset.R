@@ -1,5 +1,6 @@
 # 09_build_matched_dataset.R
-# Builds the matched dataset: the IJVs of the recommended main sample (core_main)
+# Builds the matched dataset: the IJVs of the recommended main sample (core_main,
+# or a robustness sample, see Run)
 # linked across Orbis, Capital IQ and Revelio, as three tables that share the
 # key jv_bvdid. This is the end of the matching work (Stage 4 extension). It is
 # NOT the Stage 6 panel: no function mapping, no seniority mapping, no
@@ -20,26 +21,48 @@
 # stay in data/raw/revelio-histories-full-2026-10-09/ and link on user_id.
 #
 # Run from the repository root after 03_wrds_full_sample.R:
-#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/wrds/09_build_matched_dataset.R [version]
+#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/wrds/09_build_matched_dataset.R [version] [sample]
+# sample (default core_main) selects the IJVs; the robustness samples of the
+# pre-analysis plan (PI go-ahead 2026-12-01, docs/decisions.md) write their own files
+# with the sample name after the version (e.g. ijv-matched-v3-core_extra-2026-10-09.csv):
+#   core_extra  core IJVs outside core_main (robustness 13b; add to core_main for core)
+#   u10_extra   IJVs that enter core_main if the usability threshold is 10 employees
+#               instead of const$min_ijv_emp (robustness 13e): 10 to 19 employees,
+#               at least const$min_years years, core tiers, no size mismatch, main routes
 
 source("code/R/00_setup.R")
 require_pkgs("arrow")
 RUN_DATE <- "2026-10-09"
-VERSION <- if (length(commandArgs(trailingOnly = TRUE))) commandArgs(trailingOnly = TRUE)[1] else "v3"
+args <- commandArgs(trailingOnly = TRUE)
+SAMPLES <- c("core_main", "core_extra", "u10_extra")
+# An argument that is neither a version nor a sample stops the run, so a typo
+# cannot silently rebuild (and overwrite) the core_main tables.
+bad <- args[!grepl("^v[0-9]+$", args) & !args %in% SAMPLES]
+if (length(bad)) stop("unknown argument(s): ", paste(bad, collapse = ", "), "; use a version (v1, v2, v3) and/or a sample (",
+                      paste(SAMPLES, collapse = ", "), ")", call. = FALSE)
+VERSION <- if (any(grepl("^v[0-9]+$", args))) args[grepl("^v[0-9]+$", args)][1] else "v3"
+SAMPLE <- if (any(args %in% SAMPLES)) args[args %in% SAMPLES][1] else "core_main"
 RUN <- if (VERSION == "v1") RUN_DATE else paste0(VERSION, "-", RUN_DATE)
+RUN_OUT <- if (SAMPLE == "core_main") RUN else paste0(VERSION, "-", SAMPLE, "-", RUN_DATE)
 YEAR_MAX <- 2026L
 f_sample <- file.path(paths$processed, sprintf("sample-ijv-%s.csv", RUN))
 f_orbis  <- file.path(paths$raw, sprintf("orbis-full-%s.csv", RUN))
 f_groups <- file.path(paths$interim, sprintf("full-parent-groups-%s.csv", RUN))
 f_pos    <- file.path(paths$raw, sprintf("revelio-jv-positions-full-%s.parquet", RUN_DATE))
-f_ijv    <- file.path(paths$processed, sprintf("ijv-matched-%s.csv", RUN))
-f_par    <- file.path(paths$processed, sprintf("ijv-parents-%s.csv", RUN))
-f_spell  <- file.path(paths$processed, sprintf("ijv-employee-spells-%s.parquet", RUN))
-f_man    <- file.path(paths$processed, sprintf("dataset-manifest-%s.md", RUN))
+f_ijv    <- file.path(paths$processed, sprintf("ijv-matched-%s.csv", RUN_OUT))
+f_par    <- file.path(paths$processed, sprintf("ijv-parents-%s.csv", RUN_OUT))
+f_spell  <- file.path(paths$processed, sprintf("ijv-employee-spells-%s.parquet", RUN_OUT))
+f_man    <- file.path(paths$processed, sprintf("dataset-manifest-%s.md", RUN_OUT))
 check <- function(cond, msg) { cat(if (isTRUE(cond)) "OK   " else "FAIL ", msg, "\n"); if (!isTRUE(cond)) stop("check failed: ", msg, call. = FALSE) }
 
 s <- fread(f_sample, colClasses = list(character = "jv_bvdid"))
-main <- s[core_main == TRUE]
+main <- switch(SAMPLE,
+  core_main  = s[core_main == TRUE],
+  core_extra = s[core == TRUE & core_main != TRUE],
+  u10_extra  = s[n_emp >= 10L & n_emp < const$min_ijv_emp & n_years >= const$min_years &
+                 (tier == "manual" | (tier %chin% c("auto", "strong") & !flag_size_mismatch %in% TRUE)) &
+                 !route %chin% c("capital_iq_prior", "orbis_small_sample")])
+stopifnot(nrow(main) > 0L, !anyDuplicated(main$jv_bvdid))
 
 # ---- Parents ---------------------------------------------------------------
 o <- fread(f_orbis, colClasses = list(character = c("jv_bvdid", "parent_bvdid", "parent_guo")))
@@ -108,12 +131,13 @@ check(mism_emp == 0L, sprintf("employee counts from spells equal the sample tabl
 check(mism_yrs == 0L, sprintf("observed years from spells equal the sample table for all IJVs (mismatches: %d)", mism_yrs))
 
 # ---- Manifest ----------------------------------------------------------------
-writeLines(c(sprintf("# Matched dataset manifest (%s)", RUN), "",
-  sprintf("Built %s by code/R/wrds/09_build_matched_dataset.R from the main sample (core_main) of %s.", format(Sys.time(), "%Y-%m-%d %H:%M"), basename(f_sample)), "",
+writeLines(c(sprintf("# Matched dataset manifest (%s)", RUN_OUT), "",
+  sprintf("Built %s by code/R/wrds/09_build_matched_dataset.R from the sample %s of %s.", format(Sys.time(), "%Y-%m-%d %H:%M"), SAMPLE, basename(f_sample)), "",
   "| Table | File | Rows |", "|---|---|---|",
   sprintf("| IJVs | %s | %d |", basename(f_ijv), nrow(ijv)),
   sprintf("| IJV-parent pairs | %s | %d |", basename(f_par), nrow(parents)),
   sprintf("| Employee spells at the matched JV entities | %s | %d (%d people) |", basename(f_spell), nrow(spells), uniqueN(spells$user_id)), "",
-  sprintf("Strategic IJVs: %d. Manual (person or agent reviewed) matches: %d. Career histories: data/raw/revelio-histories-full-2026-10-09/ (link on user_id).",
-          ijv[strategic == TRUE, .N], ijv[match_tier == "manual", .N])), f_man)
+  sprintf("Strategic IJVs: %d. Manual (person or agent reviewed) matches: %d. Career histories: data/raw/revelio-histories-full-2026-10-09/ (link on user_id)%s.",
+          ijv[strategic == TRUE, .N], ijv[match_tier == "manual", .N],
+          if (SAMPLE == "core_main") "" else sprintf(", plus data/raw/revelio-histories-%s-2026-12-01/ for people not in the main folder (18_wrds_robustness_pulls.R)", SAMPLE))), f_man)
 message(sprintf("matched dataset written: %d IJVs, %d parent rows, %d spells for %d people", nrow(ijv), nrow(parents), nrow(spells), uniqueN(spells$user_id)))
