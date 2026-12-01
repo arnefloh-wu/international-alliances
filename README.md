@@ -47,6 +47,9 @@ tables and keeps `data/codebook.md` (no function mapping and no measures
 before gate 5; those belong to `/panel-build`). `/statistical-analyst` is
 the method guide for the estimation part of the pre-analysis plan and for
 `/estimate`; before gate 6 it works on simulated panels only.
+`/results-visualizer` builds an interactive HTML dashboard of the stage 7
+results (model estimates only, no licensed rows) from the result files in
+`data/interim/stage7/`; the rendered file stays local.
 
 ## Local tooling
 
