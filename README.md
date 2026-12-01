@@ -212,6 +212,7 @@ Rscript code/R/05_robustness.R synthetic
 Rscript code/R/04_estimate.R real                      # about 3 minutes
 Rscript code/R/05_robustness.R real                    # about 5 minutes
 Rscript code/R/13_results_dashboard.R real             # interactive HTML dashboard of the results (code/dashboard/, gitignored)
+Rscript code/R/14_unknown_history_domain.R             # descriptive: hires with no observed history by domain (tab-s7-unknown-history-*)
 ```
 
 `13_results_dashboard.R` (skill `/results-visualizer`) reads the stage 7 result
