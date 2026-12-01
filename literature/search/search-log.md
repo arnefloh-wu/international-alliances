@@ -456,3 +456,54 @@ Leads rechecked from `targeted-followup-2026-11-24.md`: OA-S3-68 (Makino & Beami
 | O\*NET check | `dierdorff2008its`, `oldenski2012export` | Dierdorff & Ellington: 4.C.1.b.1.e, f and g as one interdependence score; Oldenski: importance of "working with the public" and "creative thinking" (working paper; published version not opened) |
 
 Ten entries were added to `references.bib` and created in the Zotero group library (collection "verified-import-2026-11-26 (agent)"); fallback import file `literature/zotero/import-2026-11-26-cite.ris`.
+
+## Journal source for plan line 512, jurisdiction-specific human capital (2026-12-01)
+
+Agent: reference-manager, on request of the orchestrator. Basis: marker 5 of the approved pre-analysis plan (`reviews/gate-5-pre-analysis-plan.md`, line 512) and the open item in `literature/zotero/verification-2026-11-26-cite.md`, section 3, point 5. Results: same file, section "2026-12-01: journal source for plan line 512". Not a protocol search; no rows were added to `screening.csv` and no PRISMA counts change.
+
+### Sources and access
+
+| Source | Access | Queries | Notes |
+|---|---|---|---|
+| Consensus | not available | 0 | not exposed in this session |
+| WebSearch | agent | 11 (T01-T11) | 10 results each |
+| OpenAlex API | agent | 5 searches (T12-T16, articles only) and 9 DOI look-ups for abstracts | top 8 screened per search |
+| Crossref API | agent | 6 title queries (T17-T22) and DOI checks of 7 works | generic User-Agent, no contact e-mail |
+| WebFetch and direct downloads | agent | 13 page checks (T23) | content checks, not searches; 5 failed (HTTP 403 or 404, image-only PDF) |
+| Full texts | agent | 4 | Pashigian NBER w0220 (1977), Johnson and Kleiner working paper (2018, NBER conference copy), Bloomfield et al. NBER w20888 (revised 2016), Beaverstock GaWC Research Bulletin 108 (Internet Archive copy). Read as text in the session scratchpad; nothing saved in the repository |
+| Web of Science, EBSCO, Google Scholar | not run | 0 | no agent access |
+
+### Query log
+
+| id | Source | Query | Result used |
+|---|---|---|---|
+| T01 | WebSearch | `Johnson Kleiner "Is occupational licensing a barrier to interstate migration" lawyers state-specific bar exam` | Johnson & Kleiner 2020 |
+| T02 | WebSearch | `Pashigian 1979 "Occupational licensing and the interstate mobility of professionals" Journal of Law and Economics lawyers` | Pashigian 1979 (not added; contrary on state-specific law) |
+| T03 | WebSearch | `journal article Brexit demand for compliance staff regulatory divergence jurisdiction-specific expertise employment lawyers` | none (trade press and consultancy only) |
+| T04 | WebSearch | `Garoupa "Globalization and deregulation of legal services" International Review of Law and Economics jurisdiction-specific human capital lawyers` | none (abstract has no human capital point) |
+| T05 | WebSearch | `"legal human capital" "jurisdiction-specific" lawyers journal article economics mobility across countries` | Hadfield chapter (already in the `.bib`); Pagliero & Timmons working paper (not added) |
+| T06 | WebSearch | `"International Journal of the Legal Profession" Brexit solicitors qualification recognition Ireland roll lawyers jurisdiction` | none (Law Society and trade press only) |
+| T07 | WebSearch | `Beaverstock 2004 "Managing across borders: knowledge management and expatriation in professional service legal firms" Journal of Economic Geography local law` | Beaverstock 2004 |
+| T08 | WebSearch | `Spar 1997 "Lawyers abroad: the internationalization of legal practice" California Management Review abstract` | Spar 1997 (not added) |
+| T09 | WebSearch | `Hitt Bierman Uhlenbruck Shimizu 2006 law firms internationalization "legal systems" country-specific knowledge Academy of Management Journal` | Hitt et al. 2006 (not added) |
+| T10 | WebSearch | `GaWC Research Bulletin 108 Beaverstock "Managing across borders" legal firms local jurisdiction law locally qualified lawyers` | author's version located (live page 404; Internet Archive copy used) |
+| T11 | WebSearch | `Panitz Glueckler "Relocation decisions in uncertain times" Brexit financial services pdf "least necessary relocation" substance requirements staff` | Panitz & Glueckler 2022 (lead; full text not reachable) |
+| T12 | OpenAlex | `immigrant lawyers country-specific human capital legal occupation transferability earnings` | none |
+| T13 | OpenAlex | `regulatory divergence compliance employment demand firms jurisdiction` | none |
+| T14 | OpenAlex | `Brexit compliance staff relocation financial services employment regulation` | Panitz & Glueckler 2022 (lead) |
+| T15 | OpenAlex | `lawyers human capital specific to legal system cross-border mobility` | none |
+| T16 | OpenAlex | `occupational licensing portability foreign credentials lawyers international` | Koumenta et al. 2022 (not added) |
+| T17-T22 | Crossref | title queries: Johnson & Kleiner; Beaverstock; Hitt et al.; Pagliero & Timmons (no journal version); Spar; Bloomfield et al. (lead from the agent's knowledge of the accounting-harmonization literature, confirmed by this query) | DOIs and print dates |
+| T23 | WebFetch, curl | Chicago Unbound (Pashigian record), NBER w0220 PDF, Minneapolis Fed SR 561 (403), NBER conference PDF f102487, University of Turin WP 27, CMR article page, core.ac.uk (403), Taylor & Francis (403, twice), GaWC RB 108 (404) and its Internet Archive copy, ECGI landing page, NBER w20888 PDF | see the verification file |
+
+DOI checks on Crossref: 10.1111/1475-679x.12155, 10.1093/jeg/4.2.157, 10.1257/pol.20170704, 10.1086/466931, 10.5465/amj.2006.23478217, 10.1080/00130095.2021.2009336, 10.2307/41165896.
+
+### Results
+
+| Key | Fit for line 512 |
+|---|---|
+| `bloomfield2017effect` | direct for the mechanism (rule knowledge as a human capital investment that does not cross borders); accounting, and harmonization rather than divergence |
+| `beaverstock2004managing` | direct for legal work (local-law work staffed with locally qualified lawyers); qualitative, knowledge and admission rules not separated |
+| `johnson2020is` | partial (jurisdiction-specific licenses reduce mobility); US states |
+
+Three entries added to `references.bib`; import file `literature/zotero/import-2026-12-01-cite.ris`; no Zotero sync. No peer-reviewed study of demand for compliance staff after regulatory divergence was found.
