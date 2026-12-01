@@ -172,9 +172,9 @@ c1  <- readRDS(file.path(d, "c1.rds"))                         # C1 (a) and (b) 
 es  <- c(sh$es, c1$es)                                          # H4a, H4bi, C1a, C1b
 ev  <- rbindlist(lapply(names(es), function(t) {
   x <- if (isTRUE(sh$pool_leads_display)) es[[t]]$coef_pool else es[[t]]$coef_sep; copy(x)[, test := t][] }), fill = TRUE)
-# placebo: the domain keys are short codes in the file (2026-12-01); keep them, but check that none is a role name
+# placebo: domains are SOC minor-group codes (public) and REG_B; any other key stops the run
 plc <- copy(pl$res)[order(-estimate)]
-stopifnot(!any(grepl(" ", plc$domain)))
+stopifnot(all(grepl("^[0-9]{2}-[0-9]$|^REG", plc$domain)))
 meta <- list(world = WORLD, built = format(Sys.time(), "%Y-%m-%d %H:%M"), plan = "pap-v1.1",
              commit = system("git rev-parse --short HEAD", intern = TRUE),
              gate7 = sub("^Status: ", "", grep("^Status:", readLines("reviews/gate-7-results.md"), value = TRUE)[1]),
@@ -189,9 +189,9 @@ Rules for the feed:
   do not invent a value.
 - **`disclosure_guard`.** Drop every column that is not in the list above
   before writing JSON. Nothing at the cell, IJV, parent or person level enters
-  the feed. Placebo domains keep their short codes; if a key ever holds a
-  Revelio role or company name, replace it by a neutral code and keep the
-  mapping out of the feed. The sparse-lead display rule is applied in R, not
+  the feed. Placebo domains are SOC minor-group codes (public) and REG_B; the
+  script stops if a key has any other form, because it could be a Revelio
+  role or company name. The sparse-lead display rule is applied in R, not
   in the browser.
 - **`data_embedding: inline`.** The template holds its demo data in one
   object, `const DASH_DATA = {"feed": [...], "stats": [...]}`, from which
@@ -231,9 +231,11 @@ dashboard can never be mistaken for results.
 
 ### Step 3 — Plots
 
-The template's `bar` and `interaction` builders are removed; its `forest`
-builder is kept and extended. Chart.js stays the only library (pinned
-version from cdnjs, as in the template).
+The template's `bar` and `interaction` builders are removed. The charts are
+drawn as inline SVG by a small function in the page, not with Chart.js as in
+the template: the preview pane and an offline reader cannot load a library
+from a CDN, and a file that needs the network fails the first quality check
+(found on 2026-12-01).
 
 - `forest` — for the chosen test, one row per variant: point estimate and
   95 percent interval in the chosen clustering basis, the baseline marked by

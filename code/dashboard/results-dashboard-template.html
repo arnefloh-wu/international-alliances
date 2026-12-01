@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 7 Results</title>
+<!-- Adapted from the seminar template results-dashboard-template.html (.claude/skills/results-visualizer/templates/).
+     Filled by code/R/13_results_dashboard.R, which replaces the data token below with the feed.
+     This file holds no data. -->
+<!-- Charts are drawn as inline SVG (no external library), so the file opens offline. -->
+<style>
+  :root{ --ink:#1a1a1a; --muted:#666; --line:#d9d9d9; --bg:#ffffff; --panel:#f7f7f8; --accent:#1a1a1a; }
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);margin:0;background:var(--bg);line-height:1.45}
+  header{padding:20px 26px 12px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px}
+  .badge{display:inline-block;border:1px solid var(--ink);border-radius:4px;padding:1px 8px;font-size:11px;font-weight:600;margin-left:8px;vertical-align:middle}
+  .badge.syn{background:#fde;color:#902;border-color:#e9b}
+  .wrap{display:grid;grid-template-columns:250px 1fr;min-height:70vh}
+  aside{border-right:1px solid var(--line);padding:18px 20px;background:var(--panel)}
+  aside h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px}
+  .filter{margin-bottom:14px}
+  .filter label{display:block;font-size:12px;font-weight:600;margin-bottom:4px}
+  select{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13px}
+  .chk{font-size:13px;display:flex;gap:6px;align-items:center}
+  .cell-note{font-size:12px;color:var(--muted);margin-top:10px}
+  main{padding:18px 26px;min-width:0}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:7px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;cursor:pointer;font-size:13px}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .chart-box{max-width:900px;position:relative}
+  .caption{font-size:13px;color:var(--ink);max-width:900px;margin:10px 0;background:var(--panel);border-left:3px solid var(--ink);padding:8px 12px}
+  .tblwrap{overflow-x:auto;max-width:100%}
+  table{border-collapse:collapse;font-size:13px;margin-top:4px}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{cursor:pointer;user-select:none;background:var(--panel);font-size:11px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;border:1px solid var(--ink)}
+  .pill.yes{background:var(--ink);color:#fff}
+  .tblnote{font-size:12px;color:var(--muted);margin-top:10px;max-width:900px}
+  .toolbar{margin:4px 0 8px;display:flex;gap:8px;flex-wrap:wrap}
+  input.search{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;width:260px}
+  button{font-size:12px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+  @media (max-width:760px){ .wrap{grid-template-columns:1fr} aside{border-right:0;border-bottom:1px solid var(--line)} main{padding:16px} }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="dashTitle">IJV staffing: stage 7 results<span class="badge" id="worldBadge"></span></h1>
+  <div class="sub" id="dashSub"></div>
+</header>
+<div class="wrap">
+  <aside>
+    <h2>Filters</h2>
+    <div class="filter"><label for="fTest">Test</label><select id="fTest"></select></div>
+    <div class="filter"><label for="fEst">Estimator</label><select id="fEst"></select></div>
+    <div class="filter"><label for="fItem">Robustness item</label><select id="fItem"></select></div>
+    <div class="filter"><label for="fBasis">Interval basis</label><select id="fBasis"></select></div>
+    <div class="filter chk"><input type="checkbox" id="fDecisive" checked><label for="fDecisive" style="margin:0;font-weight:400">Decisive term only</label></div>
+    <div class="cell-note" id="cellNote"></div>
+  </aside>
+  <main>
+    <div class="tabs" id="tabs"></div>
+    <div id="caption" class="caption" style="display:none"></div>
+    <div class="chart-box" id="chartWrap" style="display:none"><div id="chart"></div></div>
+    <div class="chart-box" id="chartWrap2" style="display:none;margin-top:18px"><div id="chart2"></div></div>
+    <div id="tablePanel" style="display:none">
+      <div class="toolbar" id="toolbar">
+        <input class="search" id="search" placeholder="filter variants…">
+        <button id="copyBtn">Copy table (tab-separated)</button>
+      </div>
+      <div class="tblwrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+      <div class="tblnote" id="tblNote"></div>
+    </div>
+  </main>
+</div>
+<script>
+const DASH_DATA = __DASH_DATA__;
+
+const CONFIG = {
+  outcomeLabel: "Poisson coefficient (log share)",
+  testOrder: ["H1","H2","H3","H4a","H4b (i)","H4b (ii)","C1 (a)","C1 (b)"],
+  familyKey: {"H1":"H1","H2":"H2","H3":"H3","H4a":"H4a","H4b (i)":"H4bi","C1 (a)":"C1","C1 (b)":"C1"},
+  verdictKey: {"H1":"H1","H2":"H2","H3":"H3","H4a":"H4a","H4b (i)":"H4b","H4b (ii)":"H4b","C1 (a)":"C1","C1 (b)":"C1"},
+  estLabels: {pois:"Poisson", frac:"fractional logit", lin:"linear, weighted", linu:"linear, unweighted"},
+  basisLabels: {twoway:"two-way (IJV, domain)", ijv:"IJV", dyad:"dyad", dyad_all:"dyad (all foreign parent countries)"},
+  eventTests: {"H4a":"H4a","H4b (i)":"H4bi","C1 (a)":"C1a","C1 (b)":"C1b"},
+  tabs: [["overview","Confirmatory"],["forest","Robustness forest"],["event","Event study"],["placebo","Placebo domains"],["bounds","Unknown-history bounds"],["table","All rows"]]
+};
+const M = DASH_DATA.meta, R = DASH_DATA.results, FAM = DASH_DATA.family, EV = DASH_DATA.events,
+      HON = DASH_DATA.honest, PL = DASH_DATA.placebo;
+const GRAYS = ["#111","#555","#888","#aaa","#333","#777"];
+const uniq = a => [...new Set(a)];
+const f3 = x => (x===null||x===undefined||isNaN(x)) ? "" : Number(x).toFixed(3);
+const f1 = x => (x===null||x===undefined||isNaN(x)) ? "" : Number(x).toFixed(1);
+const f2 = x => (x===null||x===undefined||isNaN(x)) ? "" : Number(x).toFixed(2);
+const ci = (l,h,f=f3) => (l===null||l===undefined) ? "" : `[${f(l)}, ${f(h)}]`;
+const pfmt = p => (p===null||p===undefined||isNaN(p)) ? "" : (p < 0.001 ? "< 0.001" : Number(p).toFixed(3));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- header ----------
+document.getElementById("worldBadge").textContent = M.world === "real" ? "REAL RESULTS" : "SYNTHETIC: " + M.world.toUpperCase();
+if (M.world !== "real") document.getElementById("worldBadge").classList.add("syn");
+document.getElementById("dashSub").textContent =
+  `Plan ${M.plan} · gate 7 ${M.gate7} · built ${M.built} from commit ${M.commit} by code/R/13_results_dashboard.R · model estimates only`;
+
+// ---------- filters ----------
+const state = {test:"H1", est:"pois", item:"", basis:"", decisive:true};
+function fillSelect(id, values, labels, all) {
+  const s = document.getElementById(id); s.innerHTML = "";
+  if (all) s.add(new Option("All", ""));
+  values.forEach(v => s.add(new Option(labels ? (labels[v] || v) : v, v)));
+}
+const itemOrder = v => { const m = String(v).match(/^(\d+)([a-z]?)/); return m ? (+m[1])*10 + (m[2] ? m[2].charCodeAt(0)-96 : 0) : 9999; };
+fillSelect("fTest", CONFIG.testOrder.filter(t => R.some(r => r.id === t)));
+fillSelect("fEst", ["pois","frac","lin","linu"].filter(e => R.some(r => r.estimator === e)), CONFIG.estLabels, true);
+fillSelect("fItem", uniq(R.map(r => r.item).filter(x => x)).sort((a,b) => itemOrder(a)-itemOrder(b)), null, true);
+fillSelect("fBasis", uniq(R.map(r => r.basis).filter(x => x)), CONFIG.basisLabels, true);
+document.getElementById("fTest").value = state.test; document.getElementById("fEst").value = state.est;
+[["fTest","test"],["fEst","est"],["fItem","item"],["fBasis","basis"]].forEach(([id,k]) =>
+  document.getElementById(id).addEventListener("change", e => { state[k] = e.target.value; render(); }));
+document.getElementById("fDecisive").addEventListener("change", e => { state.decisive = e.target.checked; render(); });
+
+function rowsFor(test, opts = {}) {
+  return R.filter(r => (test === null || r.id === test)
+    && (!state.est || r.estimator === state.est)
+    && (!state.item || r.item === state.item || r.variant === "baseline")
+    && (!state.basis || r.basis === state.basis)
+    && (!state.decisive || r.decisive_term !== false)
+    && (!opts.filter || opts.filter(r)));
+}
+
+// ---------- tabs ----------
+let active = "overview", chart = null, chart2 = null;
+const tabsEl = document.getElementById("tabs");
+CONFIG.tabs.forEach(([k,lab]) => { const b = document.createElement("button"); b.className = "tab"; b.textContent = lab; b.dataset.k = k;
+  b.onclick = () => { active = k; render(); }; tabsEl.appendChild(b); });
+function show(chartOn, tableOn, chart2On) {
+  document.getElementById("chartWrap").style.display = chartOn ? "block" : "none";
+  document.getElementById("chartWrap2").style.display = chart2On ? "block" : "none";
+  document.getElementById("tablePanel").style.display = tableOn ? "block" : "none";
+}
+function setCaption(html) { const c = document.getElementById("caption"); c.style.display = html ? "block" : "none"; c.innerHTML = html || ""; }
+function freshCharts() { document.getElementById("chart").innerHTML = ""; document.getElementById("chart2").innerHTML = ""; chart = chart2 = null; }
+
+// ---------- inline SVG drawing (no external library) ----------
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+function niceTicks(lo, hi, n = 6) { const span = hi - lo || 1, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= step0); const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-12; v += step) t.push(+v.toFixed(10)); return t; }
+// Horizontal interval plot: one row per label, a gray bar for the 95% CI, a marker for the estimate.
+// opts: title, xlab, xmin, xmax, pointStyles ("circle" | "diamond" | "square"), barColors, tip(i) -> [lines]
+function intervalChart(host, labels, lows, highs, ests, opts) {
+  const W = Math.max(520, Math.min(900, host.parentElement.clientWidth || 860)), labW = Math.min(330, W * 0.42), rowH = opts.rowH || 22, top = 34, bottom = 46;
+  const H = top + rowH * labels.length + bottom, x0 = labW + 10, x1 = W - 16;
+  const vals = [...lows, ...highs, ...ests, 0].filter(v => v !== null && v !== undefined && isFinite(v));
+  let lo = opts.xmin ?? Math.min(...vals), hi = opts.xmax ?? Math.max(...vals); const pad = (hi - lo) * 0.05 || 0.1; lo -= opts.xmin === undefined ? pad : 0; hi += opts.xmax === undefined ? pad : 0;
+  const X = v => x0 + (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (x1 - x0);
+  host.innerHTML = ""; const svg = el("svg", {width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": opts.title, style: "font-family:inherit;max-width:100%;height:auto"}, host);
+  el("text", {x: 0, y: 16, "font-size": 13, "font-weight": 600, fill: "#111"}, svg, opts.title);
+  const ticks = niceTicks(lo, hi);
+  ticks.forEach(t => { const x = X(t); el("line", {x1: x, x2: x, y1: top - 4, y2: H - bottom, stroke: t === 0 ? "#111" : "#e6e6e6", "stroke-width": t === 0 ? 1.5 : 1}, svg);
+    el("text", {x, y: H - bottom + 16, "font-size": 11, "text-anchor": "middle", fill: "#555"}, svg, String(t)); });
+  el("text", {x: (x0 + x1) / 2, y: H - 10, "font-size": 12, "text-anchor": "middle", fill: "#333"}, svg, opts.xlab);
+  labels.forEach((lab, i) => { const y = top + rowH * i + rowH / 2, g = el("g", {}, svg);
+    if (i % 2 === 0) el("rect", {x: 0, y: y - rowH / 2, width: W, height: rowH, fill: "#fafafa"}, g);
+    el("text", {x: labW, y: y + 4, "font-size": 11, "text-anchor": "end", fill: "#222"}, g, lab.length > 62 ? lab.slice(0, 60) + "…" : lab).setAttribute("font-weight", (opts.bold && opts.bold[i]) ? 700 : 400);
+    if (lows[i] !== null && highs[i] !== null && isFinite(lows[i]) && isFinite(highs[i]))
+      el("rect", {x: X(lows[i]), y: y - 5, width: Math.max(1, X(highs[i]) - X(lows[i])), height: 10, fill: (opts.barColors && opts.barColors[i]) || "#d0d0d0", stroke: "#111", "stroke-width": 0.8}, g);
+    const e = ests[i], st = (opts.pointStyles && opts.pointStyles[i]) || "circle";
+    if (e !== null && isFinite(e)) { const cx = X(e);
+      if (st === "diamond") el("path", {d: `M${cx} ${y - 7}L${cx + 7} ${y}L${cx} ${y + 7}L${cx - 7} ${y}Z`, fill: "#111"}, g);
+      else if (st === "square") el("rect", {x: cx - 5, y: y - 5, width: 10, height: 10, fill: "#111"}, g);
+      else el("circle", {cx, cy: y, r: 4, fill: "#111"}, g);
+      if (e < lo || e > hi) el("text", {x: cx + (e < lo ? 8 : -8), y: y - 7, "font-size": 10, "text-anchor": e < lo ? "start" : "end", fill: "#555"}, g, "clipped " + f3(e)); }
+    el("title", {}, g, [lab, ...(opts.tip ? opts.tip(i) : [])].join("\n")); });
+  return svg;
+}
+
+// ---------- overview: confirmatory tests ----------
+function renderOverview() {
+  show(false, true, false);
+  setCaption("Baseline rows of the confirmatory family (pre-analysis plan " + esc(M.plan) + "). Verdicts, decisive p and Holm p are read from the stage 7 results, not recomputed here. "
+    + "H1 to H3 are associations between domains inside the same IJV-year. "
+    + (M.causal_h4 ? "" : "Causal language for H4 is not permitted: the pre-trend tests pass but have little power, and the HonestDiD set at M-bar = 1 includes zero."));
+  const base = CONFIG.testOrder.map(t => R.find(r => r.id === t && r.variant === "baseline")).filter(Boolean);
+  const cols = ["Test","Term","Estimate [95% CI]","CI basis","Percent [95% CI]","pp [95% CI]","Decisive p (one-sided)","Holm p","Verdict"];
+  const rows = base.map(r => { const fk = CONFIG.familyKey[r.id], fm = FAM.find(f => f.member === fk), v = M.verdicts[CONFIG.verdictKey[r.id]];
+    const isMember = fm && (r.id !== "C1 (b)") ;
+    return [r.id, r.term_label || r.term, `${f3(r.estimate)} ${ci(r.ci_low, r.ci_high)}`, CONFIG.basisLabels[r.basis] || r.basis,
+      `${f1(r.pct)} ${ci(r.pct_low, r.pct_high, f1)}`, `${f2(r.pp)} ${ci(r.pp_low, r.pp_high, f2)}`,
+      fm ? (r.id === "C1 (a)" || r.id === "C1 (b)" ? pfmt(fm.p_one_sided) + " (p_C1)" : pfmt(fm.p_one_sided)) : "",
+      fm ? pfmt(fm.p_holm) : "", v ? `<span class="pill ${v === "support" ? "yes" : ""}">${esc(v)}</span>` : ""]; });
+  drawTable(cols, rows, [2,4,5,6,7], true);
+  document.getElementById("tblNote").textContent = "Poisson coefficients (log share) with 95 percent confidence intervals; two-way clustered (IJV, domain) for H1 to H3, dyad-clustered for H4 and C1. "
+    + "Decisive p: permutation over domains (H1 to H3) or cluster score bootstrap by dyad (H4, C1), one-sided as in the plan; C1 is decided by p_C1, the larger of its two parts. "
+    + "Holm correction over the six family members. H4b (ii) is a two-sided check and not a family member. No significance stars.";
+}
+
+// ---------- forest ----------
+function renderForest() {
+  show(true, false, false); freshCharts();
+  const rows = rowsFor(state.test).slice().sort((a,b) => (a.variant === "baseline" ? -1 : b.variant === "baseline" ? 1 : itemOrder(a.item) - itemOrder(b.item)));
+  if (!rows.length) { setCaption("No rows for these filters."); return; }
+  const base = rows.find(r => r.variant === "baseline");
+  const labels = rows.map(r => (r.variant === "baseline" ? "baseline" : `${r.item} · ${r.variant}`).slice(0, 70) + (r.estimator !== "pois" && !state.est ? ` (${r.estimator})` : ""));
+  const mixed = uniq(rows.map(r => r.estimator)).length > 1;
+  setCaption(`${esc(state.test)}: ${rows.length} rows. Baseline drawn as a diamond. `
+    + (mixed ? "<b>Several estimators are shown: linear rows are on the share scale, not the log scale, and are not comparable in size.</b> " : "")
+    + "Intervals use each row's own clustering basis (hover for details). A robustness row never changes the verdict.");
+  chart = intervalChart(document.getElementById("chart"), labels, rows.map(r => r.ci_low), rows.map(r => r.ci_high), rows.map(r => r.estimate), {
+    title: `${state.test}: estimate across the robustness set`, xlab: state.est === "pois" || !state.est ? CONFIG.outcomeLabel : "coefficient",
+    pointStyles: rows.map(r => r.variant === "baseline" ? "diamond" : "circle"), pointRadius: rows.map(r => r.variant === "baseline" ? 7 : 4),
+    barColors: rows.map(r => r.variant === "baseline" ? "#888" : "#d6d6d6"),
+    tip: i => { const r = rows[i]; return [`${f3(r.estimate)} ${ci(r.ci_low, r.ci_high)} (${CONFIG.basisLabels[r.basis] || r.basis || "?"})`,
+      `estimator: ${CONFIG.estLabels[r.estimator] || r.estimator}; term ${r.term}`, `cells used: ${r.cells_used ?? ""}; IJVs: ${r.ijvs ?? ""}` + (r.clusters_dyad ? `; dyads: ${r.clusters_dyad}` : ""),
+      r.same_sign === false ? "sign differs from baseline" : "", r.note ? ("note: " + String(r.note).slice(0, 90)) : ""].filter(Boolean); } });
+}
+
+// ---------- event study ----------
+function termLabel(t) { if (t === "L1012") return "2010–12 pooled lead"; const m = String(t).match(/(\d{4})/); return m ? m[1] : t; }
+function renderEvent() {
+  const key = CONFIG.eventTests[state.test];
+  freshCharts();
+  if (!key) { show(false, false, false); setCaption(`No event study for ${esc(state.test)}. Event studies exist for H4a, H4b (i), C1 (a) and C1 (b): pick one under Test.`); return; }
+  show(true, false, key === "H4a" && HON.length > 0);
+  const rows = EV.filter(e => e.test === key).sort((a,b) => (a.term === "L1012" ? -1 : b.term === "L1012" ? 1 : a.term.localeCompare(b.term)));
+  const pre = DASH_DATA.pretrend.find(p => p.test === key) || {};
+  setCaption(`${esc(state.test)}: Poisson event-study coefficients by year with 95 percent intervals clustered by dyad; reference period 2013–2015. `
+    + (key.startsWith("H4") ? "Leads 2010–2012 are pooled because fewer than 25 exposed REG_B cells have a positive denominator in each of those years (display rule). " : "Separate leads are shown where the stage 7 table reports them; the pooled lead is the decisive pre-test. ")
+    + (pre.pooled_p !== undefined ? `Pooled lead ${f3(pre.lead_est)}, bootstrap p (two-sided) ${pfmt(pre.pooled_p)}: pre-trend rule ${pre.pass ? "passes" : "fails"}. ` : "")
+    + (key === "H4a" && !M.causal_h4 ? "The test has little power and the HonestDiD set at M-bar = 1 includes zero, so no causal reading." : ""));
+  const labels = rows.map(r => termLabel(r.term) + (r.kind === "sep" ? " (separate)" : ""));
+  chart = intervalChart(document.getElementById("chart"), labels, rows.map(r => r.ci_low), rows.map(r => r.ci_high), rows.map(r => r.estimate), {
+    title: `${state.test}: event study`, xlab: CONFIG.outcomeLabel,
+    pointStyles: rows.map(r => r.term === "L1012" ? "square" : "circle"),
+    tip: i => [`${f3(rows[i].estimate)} ${ci(rows[i].ci_low, rows[i].ci_high)}`] });
+  if (key === "H4a" && HON.length) {
+    const hs = HON.slice().sort((a,b) => a.Mbar - b.Mbar);
+    chart2 = intervalChart(document.getElementById("chart2"), hs.map(h => "M-bar " + h.Mbar), hs.map(h => h.lb), hs.map(h => h.ub), hs.map(h => (h.lb + h.ub) / 2), {
+      title: "H4a: HonestDiD relative-magnitude sets (midpoint marked)", xlab: CONFIG.outcomeLabel, pointRadius: 2,
+      barColors: hs.map(h => h.Mbar === 1 ? "#888" : "#d6d6d6"), tip: i => [`[${f3(hs[i].lb)}, ${f3(hs[i].ub)}]`] });
+  }
+}
+
+// ---------- placebo ----------
+function renderPlacebo() {
+  show(true, false, false); freshCharts();
+  const lim = 2.5, ok = PL.filter(p => p.estimate !== null), out = ok.filter(p => Math.abs(p.estimate) > lim).length;
+  const rows = ok.slice().sort((a,b) => b.estimate - a.estimate);
+  setCaption(`H4a placebo: the same model with exposed x post x 1[domain = d] for every domain d (SOC minor groups and REG_B). REG_B ranks ${M.reg_rank} of ${ok.length} estimated domains (rank 1 = largest). `
+    + (out ? `${out} estimates beyond ±${lim} are clipped at the edge (most rest on few events). ` : "") + "This chart is the same for every Test filter.");
+  chart = intervalChart(document.getElementById("chart"), rows.map(r => `${r.rank_desc}. ${r.code}` + (r.events !== null && r.events !== undefined ? ` (${r.events} events)` : "")),
+    rows.map(() => null), rows.map(() => null), rows.map(r => r.estimate), {
+    title: "Placebo domains: H4a coefficient for each domain, ranked", xlab: CONFIG.outcomeLabel, xmin: -lim, xmax: lim, rowH: 15,
+    pointStyles: rows.map(r => r.reg ? "diamond" : "circle"), bold: rows.map(r => r.reg),
+    tip: i => [`${f3(rows[i].estimate)}; rank ${rows[i].rank_desc}`] });
+}
+
+// ---------- bounds ----------
+function renderBounds() {
+  show(true, false, false); freshCharts();
+  const tests = ["H1","H3"];
+  const rows = tests.flatMap(t => R.filter(r => r.id === t && r.estimator === "pois" && (r.variant === "baseline" || /^bound, unknown histories/.test(r.variant))));
+  setCaption("Open PI decision at gate 7: how to present the bounds for unknown histories. Counting every hire with an unknown history as parent-origin turns the H1 and H3 point estimates negative; "
+    + "counting them as independent keeps them positive. Entrant windows of 1, 3 and 5 years.");
+  const labels = rows.map(r => r.id + " · " + (r.variant === "baseline" ? "baseline" : r.variant.replace("bound, unknown histories counted as ", "as ")));
+  chart = intervalChart(document.getElementById("chart"), labels, rows.map(r => r.ci_low), rows.map(r => r.ci_high), rows.map(r => r.estimate), {
+    title: "H1 and H3: baseline and the bounds for unknown histories", xlab: CONFIG.outcomeLabel,
+    pointStyles: rows.map(r => r.variant === "baseline" ? "diamond" : "circle"), pointRadius: rows.map(r => r.variant === "baseline" ? 7 : 4),
+    barColors: rows.map(r => r.variant === "baseline" ? "#888" : "#d6d6d6"),
+    tip: i => [`${f3(rows[i].estimate)} ${ci(rows[i].ci_low, rows[i].ci_high)} (${CONFIG.basisLabels[rows[i].basis] || rows[i].basis})`] });
+}
+
+// ---------- all rows ----------
+let sortCol = null, sortDir = 1, lastCols = [], lastRows = [];
+function renderTable() {
+  show(false, true, false);
+  setCaption(null);
+  const q = document.getElementById("search").value.toLowerCase();
+  const rows = rowsFor(state.test).filter(r => !q || String(r.variant).toLowerCase().includes(q));
+  const cols = ["Test","Item","Variant","Estimator","Term","Estimate","95% CI","Basis","p one-sided (basis)","Percent","pp","Cells used","IJVs","Dyads","Same sign"];
+  const data = rows.map(r => [r.id, r.item || "", r.variant, CONFIG.estLabels[r.estimator] || r.estimator, r.term, f3(r.estimate), ci(r.ci_low, r.ci_high),
+    CONFIG.basisLabels[r.basis] || r.basis || "", pfmt(r.p_main), f1(r.pct), f2(r.pp), r.cells_used ?? "", r.ijvs ?? "", r.clusters_dyad ?? "",
+    r.variant === "baseline" ? "" : (r.same_sign === true ? "yes" : r.same_sign === false ? "no" : "")]);
+  drawTable(cols, data, [5,8,9,10,11,12,13], false);
+  document.getElementById("tblNote").textContent = `${rows.length} rows for the filters in force (Test ${state.test}). Robustness rows carry no verdict; the plan does not let a robustness result change one. `
+    + "Linear rows are on the share scale. p is one-sided in the row's interval basis, not the decisive permutation or bootstrap p.";
+}
+function drawTable(cols, rows, numCols, html) {
+  lastCols = cols; lastRows = rows;
+  document.getElementById("toolbar").style.display = active === "table" ? "flex" : "none";
+  let data = rows.slice();
+  if (sortCol !== null && active === "table") data.sort((a,b) => { const x = parseFloat(a[sortCol]), y = parseFloat(b[sortCol]);
+    return (isNaN(x)||isNaN(y) ? String(a[sortCol]).localeCompare(String(b[sortCol])) : x - y) * sortDir; });
+  const th = document.querySelector("#tbl thead"), tb = document.querySelector("#tbl tbody");
+  th.innerHTML = "<tr>" + cols.map((c,i) => `<th data-i="${i}">${esc(c)}</th>`).join("") + "</tr>";
+  th.querySelectorAll("th").forEach(h => h.onclick = () => { const i = +h.dataset.i; sortDir = sortCol === i ? -sortDir : 1; sortCol = i; render(); });
+  tb.innerHTML = data.map(r => "<tr>" + r.map((v,i) => `<td class="${numCols.includes(i) ? "num" : ""}">${html ? v : esc(v)}</td>`).join("") + "</tr>").join("");
+}
+document.getElementById("search").addEventListener("input", () => render());
+document.getElementById("copyBtn").addEventListener("click", () => {
+  const strip = s => String(s).replace(/<[^>]+>/g, "");
+  const txt = [lastCols.join("\t"), ...lastRows.map(r => r.map(strip).join("\t"))].join("\n");
+  navigator.clipboard && navigator.clipboard.writeText(txt);
+});
+
+function render() {
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.k === active));
+  const n = rowsFor(state.test).length;
+  document.getElementById("cellNote").textContent = `${n} result rows for ${state.test} with these filters. Filters apply to the forest and the table; the overview always shows the baseline rows.`;
+  freshCharts();
+  ({overview: renderOverview, forest: renderForest, event: renderEvent, placebo: renderPlacebo, bounds: renderBounds, table: renderTable})[active]();
+}
+render();
+</script>
+</body>
+</html>
