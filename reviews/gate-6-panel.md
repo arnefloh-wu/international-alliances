@@ -1,7 +1,7 @@
 # Gate 6: Panel
 
-Status: PENDING
-Approved by:
+Status: APPROVED WITH CHANGES
+Approved by: Arne Floh, 2026-12-01, in chat
 Stage: 6 Panel construction (`/panel-build`)
 Agent: data-engineer
 Date produced: 2026-11-26
@@ -195,4 +195,10 @@ Nothing else in Part B, section 5, lacks a column: robustness 1 to 3 and 15 use 
 
 ## PI notes (filled in by the PI; applied by the orchestrator if status is APPROVED WITH CHANGES)
 
--
+Answers given in chat on 2026-12-01 and recorded in `docs/decisions.md` the same day.
+
+1. Readings 1, 2, 3, 5 and 7 to 16 accepted as built. Reading 2: the function grain is `role_k10_v3` (forced deviation for robustness 5). Reading 3: `n_geo` is the offset of the geographic models in stage 7.
+2. Reading 6, amendment `pap-v1.1` (a): hires before the formation year enter the employee stocks from the formation year onward, in the origin class of their own hire date, and are not hire events. Cell-years still start at the formation year.
+3. Reading 4, amendment `pap-v1.1` (b): the 77,755 hires whose first position covers no 30 June are dropped from the domain and domain-b panels instead of taking a lookup code; the level, seniority, function and role50 panels keep them (agent's reading, PI to correct if meant otherwise). Robustness 7 drops the remaining lookup group.
+4. WRDS pulls approved: `core` (robustness 13b), the 10-employee usability threshold (robustness 13e) and a listing status for Capital IQ-sourced IJVs (robustness 13d). They feed robustness checks only.
+5. Before stage 7: tag `pap-v1.1` on the `main` commit carrying these decisions (on the PI's instruction), rebuild the panels as `-v2` under amendments (a) and (b), rerun `check_panel_build.R` (synthetic and real), `check_panel_recompute.R` and the schema check, and report the changed structural counts here. Stage 7 estimates on the `-v2` panels only.
