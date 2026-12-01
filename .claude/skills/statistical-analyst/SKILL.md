@@ -252,9 +252,15 @@ with that in mind.
 ### Step 2 — Generate the Analysis Script
 
 The baseline models live in `code/R/04_estimate.R` and the robustness set in
-`code/R/05_robustness.R`; helpers go in `code/R/functions/`. Both files are
-skeletons written for the original hypotheses and are completed after gate
-6. Structure:
+`code/R/05_robustness.R`; helpers go in `code/R/functions/estimation.R`.
+Both were completed at stage 7 (gate 7 approved with changes, 2026-12-01):
+`04_estimate.R` runs the steps `static perm shock c1 levels final`,
+`05_robustness.R` the steps `static shock c1 placebo pending bands tables`,
+both with the argument `synthetic` or `real`. They write the `tab-s7-*` tables
+(`.md`, `.tex`) and the `fig-s7-*` figures (`.png`, `.pdf`), and flag a binary
+term without an outcome event or with an estimate beyond +/-10 on the log
+scale as separated (fixest has no separation check for regressors). The
+structure below is the original outline:
 
 ```r
 # 04_estimate.R

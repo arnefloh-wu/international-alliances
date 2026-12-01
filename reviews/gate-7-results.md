@@ -1,7 +1,7 @@
 # Gate 7: Results
 
-Status: PENDING
-Approved by:
+Status: APPROVED WITH CHANGES
+Approved by: Arne Floh, 2026-12-01, in chat
 Stage: 7 Estimation (`/estimate`)
 Agent: quant-analyst
 Date produced: 2026-12-01
@@ -125,4 +125,11 @@ No exploratory analysis was added. No measure was changed (O\*NET element 4.C.1.
 
 ## PI notes (filled in by the PI; applied by the orchestrator if status is APPROVED WITH CHANGES)
 
-- 
+Answers given in chat on 2026-12-01, recorded by the orchestrator.
+
+- Decision 1: the proposed Capital IQ listing rule (`flag_listed_ciq`: an equity security with an active trading item; `flag_listed_any` with the Orbis rule) is accepted. The Capital IQ part of 13d is final as reported.
+- Decision 1b: readings and deviations 1 to 16 are accepted as listed, item 2 (narrow list as H4 core check (c)) and item 7 (separation rule, labeled "forced; result known") included.
+- Decision 2: the `kim2003global` check (robustness 6) is not pursued; the manuscript reports it as not run, with the reason (the ordering would need a post hoc mapping to `role_k10`).
+- Decision 3: no `flextable` or R `pandoc`; tables stay `.md` and `.tex`, and Word output comes from Quarto.
+- Decision 4: the sign change under the unknown-history bounds is stated in the Results, and the support for H1 and H3 is framed as conditional on the treatment of unobserved histories in the abstract and the introduction as well, not only in the Results. The unknown-history shares by domain stay in the descriptives (plan A3, item 1).
+- Decision 5: approved with changes. The orchestrator logs the decisions in `docs/decisions.md` and applies the proposed changes to earlier stages (agent file, statistical-analyst skill, codebook). The README run order of stage 7 was already updated on 2026-12-01 (PR 48). 

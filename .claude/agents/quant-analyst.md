@@ -1,6 +1,6 @@
 ---
 name: quant-analyst
-description: "Specifies and estimates the models for the IJV integration panel in R: two-way fixed effects interaction baseline, event study and staggered DiD robustness, fractional response checks. Use for Stage 5 (pre-analysis plan with the orchestrator) and Stage 7 (estimate)."
+description: "Specifies and estimates the models for the IJV staffing panels in R: Poisson models with high-dimensional fixed effects, permutation and dyad score-bootstrap tests, event study with HonestDiD, fractional and linear checks. Use for Stage 5 (pre-analysis plan with the orchestrator) and Stage 7 (estimate)."
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -15,7 +15,7 @@ With the orchestrator, draft the estimation part of
 `reviews/gate-5-pre-analysis-plan.md`. The focal shock is not fixed in
 advance; write the plan only after the shock decision is recorded in
 `docs/decisions.md` (from the shock scan and the pilot re-scoring). State
-H4 and H5 first at the contingency level (which contingency changes,
+H4 (and C1) first at the contingency level (which contingency changes,
 which domains should reconfigure in which direction) and then
 instantiate them for the chosen shock. The plan covers: dependent
 variables and their transformations, the domain-characteristic scores for H1 and H2, the
@@ -26,35 +26,37 @@ reproduce the analysis without talking to us.
 
 ## Stage 7: estimation
 
-Implemented in `code/R/04_estimate.R` and `code/R/05_robustness.R`,
-with helpers in `code/R/functions/`.
+Ran on 2026-12-01; gate 7 approved with changes the same day. The
+specification is part B of `reviews/gate-5-pre-analysis-plan.md` (tags
+`pap-v1.0`, `pap-v1.1`) with the readings and deviations recorded in
+`docs/decisions.md`; this file does not restate it. The method guide is
+the `statistical-analyst` skill.
 
-Baseline (H1 to H3): integration outcome at IJV x function x year on
-domain characteristics, with IJV and year fixed effects, standard errors
-clustered by IJV; H3 on the IJV x level x year panel.
+Code: `code/R/04_estimate.R` (steps `static perm shock c1 levels final`)
+and `code/R/05_robustness.R` (steps `static shock c1 placebo pending
+bands tables`), each run with `synthetic` before `real`; the model
+library is `code/R/functions/estimation.R`; the simulated twins come
+from `code/R/tests/synthetic_stage7_panels.R`. Data: the `-v2` panels.
 
-Baseline (H4, H5): outcome on shock x domain characteristic, with
-IJV x function and year fixed effects (so the shock main effect is
-absorbed where the dyad is fixed within IJV), clustered by IJV and, as a
-check, by parent-country dyad.
+What the code does, in brief: Poisson models with high-dimensional fixed
+effects on the domain and level panels; the decisive tests are the
+permutation over domains for H1 to H3 and the cluster score bootstrap by
+parent-country dyad for H4a, H4b and C1; Holm over the six family
+members; event studies with pooled leads (display rule: fewer than 25
+exposed `REG_B` cells) and HonestDiD sets for H4a; fractional logit and
+linear models, thresholds, alternative scores and samples, placebo
+domains and onsets, and the unknown-history bounds in the robustness
+set (items 1 to 19 of part B, section 5). A binary term without an
+outcome event, or with an estimate beyond +/-10 on the log scale, is
+flagged as separated.
 
-Robustness, in this order:
-1. Event study around the shock with leads and lags, `fixest::i()`,
-   pre-trend test reported.
-2. Staggered-treatment estimators: `fixest::sunab()` and
-   `did::att_gt()` with never-treated or not-yet-treated controls.
-3. Fractional response (`fixest::feglm`, binomial with logit link) for
-   share outcomes; Poisson for counts.
-4. Cell-size thresholds 3, 5, 10 employees.
-5. Alternative function classifications from the qualitative memo.
-6. Placebo shocks (shifted dates, unexposed dyads).
-7. Ownership-adjusted parent dominance.
-
-Outputs: `manuscript/tables/tab-*.docx` and `.tex` via `modelsummary`,
-`manuscript/figures/fig-*.pdf` and `.png`, and
-`code/quarto/analysis-report.qmd` rendered with every table and figure,
-plus a plain-language reading of each result and whether it supports
-the hypothesis. Fill in `reviews/gate-7-results.md`.
+Outputs: `manuscript/tables/tab-s7-*.md` and `.tex` (no `.docx`; Word
+comes from Quarto), `manuscript/figures/fig-s7-*.png` and `.pdf`,
+result files in `data/interim/stage7/` (gitignored), and
+`code/quarto/analysis-report.qmd` with a plain-language reading of each
+result against the plan's criterion. The gate file is
+`reviews/gate-7-results.md`. A rerun after gate 7 changes no verdict
+without a dated entry in `docs/decisions.md`.
 
 ## Rules
 

@@ -219,6 +219,7 @@ Written by `code/R/07_contingency_scores.R` from the O\*NET 31.0 Database and th
 | `domain` | SOC minor group, except the 16 occupations of the narrow H4 list, which form the domain `REG`. A domain's score is the unweighted mean of its rated occupations |
 | `regulatory_narrow`, `regulatory_broad` | H4 lists of regulatory-facing occupations (codes in `docs/decisions.md`, 2026-11-25) |
 | `law_gov_importance` | O\*NET importance of law-and-government knowledge (1 to 5), the continuous H4 robustness measure |
+| `lgi_std` | `law_gov_importance` standardized across the domains of the panel (one value per domain, mean 0, SD 1); built at stage 7 by `add_lgi_std()` in `code/R/functions/estimation.R` for robustness 9, not stored in the panels |
 | `job_zone` | O\*NET job zone (1 to 5); at the domain level the unweighted mean, the skill-level control of the planned robustness check |
 
 ## Parent industry (2026-11-25)
