@@ -20,7 +20,7 @@
 
 source("code/R/00_setup.R")
 source("code/R/functions/simulate_panel.R")
-source("code/R/functions/estimation.R")
+source("code/R/functions/estimation_legacy.R")  # legacy helpers of 2026-11-23
 require_pkgs("fixest")
 args <- commandArgs(trailingOnly = TRUE)
 R <- if (length(args) && grepl("^[0-9]+$", args[1])) as.integer(args[1]) else 500L

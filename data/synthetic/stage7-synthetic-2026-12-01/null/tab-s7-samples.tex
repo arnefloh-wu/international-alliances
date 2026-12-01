@@ -1,0 +1,26 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={Estimation samples of the baseline models},
+note{}={Cells given: cells meeting the period (2010-2025), cell (at least 5 employees) and sample rules; zero denominator: cells without information under the offset; removed: cells of fixed-effect groups with an all-zero outcome, dropped by fepois. Mean share: sum of the outcome over the sum of the denominator in the cells used. Within IJV-year variance share: share of the variance of the cell share that lies within the IJV-year. Counts only; no IJV is identified.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-13}{solid, black, 0.05em},
+hline{1}={1-13}{solid, black, 0.08em},
+hline{12}={1-13}{solid, black, 0.08em},
+column{1-13}={}{halign=l},
+}                     %% tabularray inner close
+Test & Cells given & Zero denominator & Cells used & Removed (all-zero FE groups) & IJVs & IJV-years & Groups & Dyads & Exposed IJVs (dyads) & Exposed REG\_B IJVs both periods (pairs) & Mean share & Within IJV-year variance share \\
+H1 & 112,315 & 25,567 & 39,164 & 47,584 & 1,039 & 6,229 & 98 & 194 &  &  & 0.068 & 0.853 \\
+H2 & 141,056 & 32,209 & 106,426 & 2,421 & 1,401 & 20,371 & 98 & 223 &  &  & 0.537 & 0.782 \\
+H3 & 112,315 & 46,294 & 11,071 & 54,950 & 747 & 2,008 & 98 & 168 &  &  & 0.077 & 0.861 \\
+H3 (cd\_nohost row) & 112,315 & 46,294 & 11,071 & 54,950 & 747 & 2,008 & 98 & 168 &  &  & 0.077 & 0.861 \\
+H4a & 111,220 & 25,319 & 83,411 & 2,490 & 1,090 & 15,981 & 96 & 196 & 185 (22) & 25 (12) & 0.539 &  \\
+H4b (i) & 93,778 & 21,484 & 70,211 & 2,083 & 919 & 13,524 & 96 & 180 & 154 (21) & 20 (12) & 0.528 &  \\
+H4b (ii) & 93,778 & 38,782 & 7,392 & 47,604 & 594 & 1,585 & 90 & 149 & 99 (18) & 3 (2) & 0.089 &  \\
+C1 (a) & 66,664 & 7,914 & 58,663 & 87 & 1,129 & 18,034 & 4 & 198 & 191 (22) &  & 0.525 &  \\
+C1 (b) & 66,664 & 7,914 & 41,141 & 17,609 & 1,081 & 16,944 & 4 & 190 & 183 (21) &  & 0.040 &  \\
+H1 levels (exploratory) & 67,372 & 8,012 & 26,042 & 33,318 & 1,119 & 7,486 & 4 & 197 &  &  & 0.096 &  \\
+\end{talltblr}
+\end{table}

@@ -7,8 +7,12 @@
 # and, unchanged, on the real extracts. No function here estimates a model or
 # tabulates a staffing category by exposure, domain, level, score or year.
 #
-#   panel_config()          file paths of the inputs and outputs (real or synthetic)
-#   level_of()              Revelio seniority 1 to 7 to the four project levels
+#   panel_config()          file paths of the inputs and outputs (real or synthetic;
+#                           sample = "u10" or "core" for a robustness sample, sample_config())
+#   panel_args()            mode and sample from the command line
+#   fread_all(), read_parquet_all(), read_parts()  one table from several files or folders
+#   record_sources()        people's records in the main extract, the sample extract, both
+#   level_of()             Revelio seniority 1 to 7 to the four project levels
 #   to_iso2()               Revelio country names to ISO 3166 alpha-2
 #   attach_onet()           position-level O*NET code, else the role lookup
 #   build_families()        parents' Revelio families per IJV, without the JV's own entity
@@ -32,8 +36,14 @@ SET13 <- c("AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE"
 #' Input and output paths. mode = "real" reads the licensed extracts under data/;
 #' mode = "synthetic" reads the simulated twins of tests/synthetic_panel_build.R
 #' and writes every output to data/synthetic/.
-panel_config <- function(mode = c("real", "synthetic")) {
+#' sample = NULL (default) is the main build (core_main, tag v2). sample = "u10"
+#' (robustness 13e) or "core" (robustness 13b) builds core_main plus the sample's
+#' extra IJVs (u10_extra, core_extra) with the same rules: the matched tables, spells,
+#' histories, education and O*NET folders are read as main plus sample, and every
+#' output carries the suffix -<sample> (sample_config()).
+panel_config <- function(mode = c("real", "synthetic"), sample = NULL) {
   mode <- match.arg(mode)
+  if (!is.null(sample)) return(sample_config(panel_config(mode), sample))
   if (mode == "real") {
     RUN <- "v3-2026-10-09"
     list(mode = mode, tag = "v2", run = "2026-12-01",
@@ -54,6 +64,12 @@ panel_config <- function(mode = c("real", "synthetic")) {
       pind      = file.path(paths$interim, "parent-industry-v2-2026-11-25.csv"),
       oews      = file.path(paths$raw, "external", "oesm21in4.zip"),
       rater     = file.path(paths$interim, "rater-scores-2026-11-26.csv"),
+      ciq_company = file.path(paths$raw, "ciq-jv-company-2026-12-01.parquet"),
+      ciq_sec   = file.path(paths$raw, "ciq-jv-securities-2026-12-01.parquet"),
+      ciq_ti    = file.path(paths$raw, "ciq-jv-tradingitems-2026-12-01.parquet"),
+      ciq_ref   = file.path(paths$raw, "ciq-listing-reference-2026-12-01.rds"),
+      listing   = file.path(paths$processed, "ijv-listing-ciq-v1.parquet"),
+      listing_summary = file.path(paths$interim, "listing-ciq-v1-2026-12-01.md"),
       interim   = paths$interim,
       out       = paths$processed,
       log       = file.path(paths$processed, "sample-construction-log-v2.md"),
@@ -71,17 +87,105 @@ panel_config <- function(mode = c("real", "synthetic")) {
       orbis = file.path(d, "orbis-frame.csv"), headcount = file.path(d, "orbis-jv-headcounts.parquet"),
       pind = file.path(d, "parent-industry.csv"), oews = file.path(d, "oews-long.csv"),
       rater = file.path(d, "rater-scores.csv"),
+      ciq_company = file.path(d, "ciq-jv-company.parquet"), ciq_sec = file.path(d, "ciq-jv-securities.parquet"),
+      ciq_ti = file.path(d, "ciq-jv-tradingitems.parquet"), ciq_ref = file.path(d, "ciq-listing-reference.rds"),
+      listing = file.path(d, "build", "ijv-listing-ciq.parquet"), listing_summary = file.path(d, "build", "listing-ciq.md"),
       interim = file.path(d, "build"), out = file.path(d, "build"),
       log = file.path(d, "build", "sample-construction-log.md"),
       summary = file.path(d, "build", "panel-structure.md"), K = 2L)
   }
 }
 
-read_parts <- function(dir, cols = NULL) {
-  f <- list.files(dir, pattern = "[.]parquet$", full.names = TRUE)
-  if (!length(f)) stop("no parquet parts in ", dir, call. = FALSE)
+#' Robustness-sample configuration (robustness 13b and 13e). The IJV set is core_main
+#' plus <sample>_extra, built by 09_build_matched_dataset.R v3 <sample>_extra; the extra
+#' Revelio parts of 18_wrds_robustness_pulls.R hold only people not already in the main
+#' extracts, so histories, education and O*NET codes are read from both folders. JV
+#' positions, parent families, the frame, headcounts and parent industry are the main
+#' files; the S13 exposure is the main file plus the extra sample's file written by
+#' 06_shock_exposure.R <sample>_extra (same rule, ownership data only). IJV-level inputs
+#' that do not cover the extra IJVs are set to missing in 03_measures.R, never pulled.
+sample_config <- function(cfg, sample) {
+  if (!sample %in% c("u10", "core")) stop("sample must be u10 or core", call. = FALSE)
+  ex <- paste0(sample, "_extra")
+  sfx <- function(f, ext) sub(paste0("[.]", ext, "$"), sprintf("-%s.%s", sample, ext), f)
+  if (cfg$mode == "real") {
+    RUN <- "2026-10-09"; PULL <- "2026-12-01"
+    xi <- file.path(paths$processed, sprintf("ijv-matched-v3-%s-%s.csv", ex, RUN))
+    xp <- file.path(paths$processed, sprintf("ijv-parents-v3-%s-%s.csv", ex, RUN))
+    xs <- file.path(paths$processed, sprintf("ijv-employee-spells-v3-%s-%s.parquet", ex, RUN))
+    xh <- file.path(paths$raw, sprintf("revelio-histories-%s-%s", ex, PULL))
+    xo <- file.path(paths$raw, sprintf("revelio-jv-positions-onet-%s-%s", ex, PULL))
+    xe <- file.path(paths$raw, sprintf("revelio-education-%s-%s", ex, PULL))
+    summary <- file.path(paths$interim, sprintf("panel-structure-v2-%s-2026-12-01.md", sample))
+    pull_log <- file.path(paths$interim, sprintf("wrds-robustness-pulls-log-%s.md", PULL))
+    xx <- file.path(paths$interim, sprintf("shock-exposure-ijv-%s-%s.csv", ex, PULL))   # 06_shock_exposure.R <sample>_extra
+  } else {
+    pull_log <- NULL
+    xx <- file.path(dirname(cfg$ijv), sprintf("shock-exposure-ijv-%s.csv", ex))
+    d <- dirname(cfg$ijv)
+    xi <- file.path(d, sprintf("ijv-matched-%s.csv", ex)); xp <- file.path(d, sprintf("ijv-parents-%s.csv", ex))
+    xs <- file.path(d, sprintf("ijv-employee-spells-%s.parquet", ex)); xh <- file.path(d, sprintf("revelio-histories-%s", ex))
+    xo <- file.path(d, sprintf("revelio-jv-positions-onet-%s", ex)); xe <- file.path(d, sprintf("revelio-education-%s", ex))
+    summary <- sfx(cfg$summary, "md")
+  }
+  modifyList(cfg, list(sample = sample, extra = ex, tag = paste0(cfg$tag, "-", sample),
+    main_ijv = cfg$ijv,                  # population of the S13 exposure file (06_shock_exposure.R ran on core_main)
+    ijv = c(cfg$ijv, xi), parents = c(cfg$parents, xp), spells = c(cfg$spells, xs),
+    hist_dir = c(cfg$hist_dir, xh), onet_dir = c(cfg$onet_dir, xo), edu_dir = c(cfg$edu_dir, xe),
+    exposure_extra = xx,                 # S13 rows of the extra IJVs, same rule (read with cfg$exposure)
+    log = sfx(cfg$log, "md"), summary = summary, pull_log = pull_log))
+}
+
+#' Stop unless the WRDS pull log of 18_wrds_robustness_pulls.R reports the histories,
+#' education and O*NET steps of the extra sample complete (a folder still being written
+#' would otherwise be read in part). No check for the synthetic twin.
+check_pull_complete <- function(cfg) {
+  if (is.null(cfg$pull_log)) return(invisible(TRUE))
+  lg <- if (file.exists(cfg$pull_log)) readLines(cfg$pull_log, warn = FALSE) else character()
+  done <- vapply(c("histories", "education", "onet"), function(s) any(grepl(sprintf(" %s %s: complete", cfg$extra, s), lg, fixed = TRUE)), TRUE)
+  if (!all(done)) stop(sprintf("the %s pull is not complete (%s missing in %s); run 18_wrds_robustness_pulls.R %s to the end first",
+                               cfg$extra, paste(names(done)[!done], collapse = ", "), cfg$pull_log, cfg$extra), call. = FALSE)
+  invisible(TRUE)
+}
+
+#' Command-line arguments of 02 and 03: "synthetic" for the simulated twin and
+#' "sample=u10" or "sample=core" for a robustness sample (default: the main build).
+panel_args <- function(args = commandArgs(trailingOnly = TRUE)) {
+  s <- sub("^sample=", "", grep("^sample=", args, value = TRUE))
+  list(mode = if ("synthetic" %in% args) "synthetic" else "real", sample = if (length(s)) s[1] else NULL)
+}
+
+#' Read one or several csv files with the same columns as one table.
+fread_all <- function(files, ...) {
+  if (length(files) == 1L) return(fread(files, ...))
+  rbindlist(lapply(files, fread, ...), use.names = TRUE)
+}
+#' Read one or several parquet files with the same columns as one table.
+read_parquet_all <- function(files, cols = NULL) {
   sel <- if (is.null(cols)) NULL else tidyselect::all_of(cols)
-  rbindlist(lapply(f, function(x) as.data.table(arrow::read_parquet(x, col_select = sel))), use.names = TRUE)
+  rbindlist(lapply(files, function(f) as.data.table(arrow::read_parquet(f, col_select = sel))), use.names = TRUE)
+}
+
+#' Parquet parts of one or several folders as one table (every folder must hold parts).
+#' src = TRUE adds the index of the folder each row came from (column src).
+read_parts <- function(dir, cols = NULL, src = FALSE) {
+  sel <- if (is.null(cols)) NULL else tidyselect::all_of(cols)
+  rbindlist(lapply(seq_along(dir), function(k) {
+    f <- list.files(dir[k], pattern = "[.]parquet$", full.names = TRUE)
+    if (!length(f)) stop("no parquet parts in ", dir[k], call. = FALSE)
+    x <- rbindlist(lapply(f, function(x) as.data.table(arrow::read_parquet(x, col_select = sel))), use.names = TRUE)
+    if (src) x[, src := k]
+    x
+  }), use.names = TRUE)
+}
+
+#' Where the records of a set of people sit when two folders are read (src 1 = main
+#' extract, 2 = sample extract): counts of people in the main only, the sample only,
+#' both, or neither.
+record_sources <- function(x, people) {
+  r <- unique(x[user_id %in% people, .(user_id, src)])[, .(in_m = any(src == 1L), in_s = any(src == 2L)), by = user_id]
+  c(main_only = r[in_m & !in_s, .N], sample_only = r[in_s & !in_m, .N], both = r[in_m & in_s, .N],
+    neither = length(unique(people)) - nrow(r))
 }
 
 #' Seniority-to-level mapping (PI, 2026-11-25; Revelio data dictionary labels).

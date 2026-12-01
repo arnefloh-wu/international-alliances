@@ -32,6 +32,8 @@
 #
 # Run from the repository root:
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/06_shock_exposure.R
+#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/06_shock_exposure.R u10_extra    # S13 rows of a robustness sample
+#   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/06_shock_exposure.R core_extra   #   (data/interim/shock-exposure-ijv-<sample>-2026-12-01.csv)
 
 source("code/R/00_setup.R")
 require_pkgs(c("arrow", "stringdist"))
@@ -55,6 +57,22 @@ URL_CSL <- "https://data.trade.gov/downloadable_consolidated_screening_list/v1/c
 f_expo  <- file.path(paths$interim, sprintf("shock-exposure-ijv-%s.csv", OUT_DATE))
 f_s09   <- file.path(paths$interim, sprintf("shock-s09-entity-list-matches-%s.csv", OUT_DATE))
 f_out   <- file.path("literature", "shock-scan", sprintf("rescoring-counts-%s.csv", OUT_DATE))
+# Robustness samples (argument u10_extra or core_extra; 2026-12-01): the S13 exposure
+# rule of section 2 applied, unchanged, to the extra IJVs of the sample from their
+# ownership data (matched tables of 09_build_matched_dataset.R v3 <sample>). Only the
+# S13 rows are written, to data/interim/shock-exposure-ijv-<sample>-2026-12-01.csv;
+# sections 1, 3 and 4 (cells, counts, the other shocks) are skipped, no spell or
+# position is read, and the core_main outputs above are not touched. Exposure is
+# per IJV (its own host and parents), so it does not depend on the IJVs around it.
+ARGS06 <- commandArgs(trailingOnly = TRUE)
+if (length(setdiff(ARGS06, c("u10_extra", "core_extra"))) || length(ARGS06) > 1L)
+  stop("unknown argument(s): ", paste(ARGS06, collapse = " "), "; use none (core_main) or one of u10_extra, core_extra", call. = FALSE)
+SAMPLE <- if (length(ARGS06)) ARGS06 else NULL
+if (!is.null(SAMPLE)) {
+  f_ijv  <- file.path(paths$processed, sprintf("ijv-matched-v3-%s-2026-10-09.csv", SAMPLE))
+  f_par  <- file.path(paths$processed, sprintf("ijv-parents-v3-%s-2026-10-09.csv", SAMPLE))
+  f_expo <- file.path(paths$interim, sprintf("shock-exposure-ijv-%s-2026-12-01.csv", SAMPLE))
+}
 
 # ---- 0. Inputs ---------------------------------------------------------------------
 ijv <- fread(f_ijv, colClasses = list(character = "jv_bvdid"), na.strings = "")
@@ -76,7 +94,8 @@ ijv <- merge(ijv, of[, .(jv_bvdid, nace, naics, ind_text = nace_desc)], by = "jv
 # ---- 1. Cells: hires and person-years per IJV x Revelio function x year ---------------
 # Hire: first dated position at the matched JV entity, for people in the spell
 # table (as in code/R/wrds/11_staffing_tabulations.R). No origin is attached.
-spells <- as.data.table(arrow::read_parquet(f_spell, col_select = c("jv_bvdid", "user_id", "first_reference_year", "last_reference_year", "function_role_k10")))
+if (is.null(SAMPLE)) {    # skipped for a robustness sample (S13 rows only)
+spells <-as.data.table(arrow::read_parquet(f_spell, col_select = c("jv_bvdid", "user_id", "first_reference_year", "last_reference_year", "function_role_k10")))
 pairs <- unique(spells[, .(jv_bvdid, user_id)])
 pos <- as.data.table(arrow::read_parquet(f_pos, col_select = c("user_id", "position_id", "rcid", "start_date", "job_category")))
 pos <- unique(pos, by = "position_id")
@@ -97,6 +116,7 @@ cells_e <- rbindlist(lapply(PANEL_START:PANEL_END, function(y) {
 rm(spells, pairs); invisible(gc())
 say("cells: %d IJV-function-years with a hire, %d with an employee", nrow(cells_h), nrow(cells_e))
 yr_h <- cells_h[, .(n = sum(n)), by = .(jv_bvdid, year)]   # IJV-years, all functions
+}
 
 # ---- 2. Shock definitions ------------------------------------------------------------
 # Each builder returns one row per exposed IJV x exposed country pair with its
@@ -123,6 +143,26 @@ b13 <- function(ij, pa, set = set13, onset = 2021L, third = FALSE) {
 ctrl13 <- function(ij, pa, set = set13) {
   link <- unique(rbind(b13(ij, pa, set), b13(ij, pa, set, third = TRUE))$jv_bvdid)
   ij[(jv_country %chin% set | jv_country == "GB") & !jv_bvdid %chin% link, jv_bvdid]
+}
+
+# Robustness sample: the six S13 variants of section 4, exactly as there (onset <= ONSET_MAX), then stop.
+if (!is.null(SAMPLE)) {
+  ijv_o <- ijv[source == "orbis"]; par_o <- par[source == "orbis"]
+  par_g <- copy(par_o)[guo_ok == TRUE, parent_country := guo_country]
+  s13v <- list(
+    "main: EU27+EEA+CH, parent-host pairs, onset 2021" = b13(ijv, par),
+    "Ireland excluded (Common Travel Area)" = b13(ijv, par, setdiff(set13, "IE")),
+    "announcement onset 2016" = b13(ijv, par, onset = 2016L),
+    "parent-parent pairs hosted in third countries" = b13(ijv, par, third = TRUE),
+    "Orbis-sourced, direct country" = b13(ijv_o, par_o),
+    "Orbis-sourced, owner (GUO) country" = b13(ijv_o, par_g))
+  expo <- rbindlist(lapply(names(s13v), function(v) s13v[[v]][onset <= ONSET_MAX][, `:=`(shock = "S13", variant = v)]), use.names = TRUE)
+  fwrite(expo[, .(shock, variant, jv_bvdid, pair, onset)], f_expo)
+  # Exposure counts only (ownership data): exposed IJVs and pairs per variant, frame controls (ctrl13).
+  for (v in names(s13v)) say("%s S13 %s: %d exposed IJVs, %d pairs", SAMPLE, v, uniqueN(s13v[[v]]$jv_bvdid), uniqueN(s13v[[v]]$pair))
+  say("%s S13 frame controls (UK or EU27+EEA+CH host, no UK-set link): %d IJVs", SAMPLE, length(ctrl13(ijv, par)))
+  say("wrote %s (%d rows)", f_expo, nrow(expo))
+  quit(save = "no", status = 0)
 }
 
 # S19 Chinese coercion. Government-targeted cases in ASPI, Hanson, Currey and

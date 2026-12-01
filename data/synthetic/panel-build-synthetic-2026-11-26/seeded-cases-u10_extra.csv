@@ -1,0 +1,14 @@
+case,user_id,jv_bvdid,what,value
+X01 history in the sample folder,5001,SYN00013,cat_w3,local_parent
+X01 history in the sample folder,5001,SYN00013,onet_source,position
+X01 history in the sample folder,5001,SYN00013,domain,15-1
+X02 history in the main folder,10,SYN00014,cat_w1,intl_indep
+X02 history in the main folder,10,SYN00014,cat_w3,intl_indep
+X02 history in the main folder,10,SYN00002,cat_w3,local_indep
+X03 history in both folders,5003,SYN00014,cat_w3,local_indep
+X03 history in both folders,5003,SYN00014,n_hires_person,1
+"X04 entrant, education in the sample folder",5004,SYN00015,entrant_e1,TRUE
+"X04 entrant, education in the sample folder",5004,SYN00015,entrant_place,local
+"X05 entrant, education in the main folder",5005,SYN00013,entrant_e3,TRUE
+"X05 entrant, education in the main folder",5005,SYN00013,entrant_place,intl
+X06 hire before formation (extra IJV),5006,SYN00015,n_hires_person,0

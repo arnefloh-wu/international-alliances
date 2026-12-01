@@ -266,3 +266,61 @@ of 2026-10-08 were stratified by exposure group as a sampling design.
 - Counts (structural): 77,755 hires (all years) without a domain under amendment (b); 88,554 hires without a domain in all (with the hires without a usable code). Main-period hires in the domain panels 2,943,163 (v1: 3,015,115); share of main-period hires without a domain 2.63 percent (v1: 0.25). Domain panel 2,470,783 cell-years (1,837,407 in 2010 to 2025; 490,926 with at least 5 employees, unchanged; 120,013 with at least 5 hires). The level, level-b, seniority, function and role50 panels, the IJV and S13 counts and the H4 counts (31 exposed IJVs in 15 pairs) are unchanged
 - Checks: the synthetic build passes 96 of 96 checks (three new for amendment b); the schema check of the real panels passes 9 of 9; the independent recomputation agrees for all 79,469 hires of 150 random IJVs
 - Handling: licensed, local only, gitignored; nothing tabulated by exposure, host-country parent, score, domain, level or year; no model estimated
+
+## Collection Event: 2026-12-01 (Capital IQ listing status)
+- Purpose: robustness 13d of the pre-analysis plan (drop listed IJVs) for the Capital IQ-sourced IJVs, which carry no listing status in the frame
+- PI go-ahead: 2026-12-01, "Seek Capital IQ status" (`docs/decisions.md`)
+- Source: WRDS `ciq_common.ciqcompany`, `ciqsecurity`, `ciqtradingitem` and the reference tables `ciqcompanytype`, `ciqcompanystatustype`, `ciqsecuritysubtype`, `ciqsecuritytype`, `ciqsecuritygroup`, `ciqtradingitemstatus`, `ciqexchange`; columns checked against `data/interim/wrds-catalog-ciq-2026-12-01.csv` (column names only)
+- Script: `code/R/wrds/17_wrds_ciq_listing.R`
+- Frame and sample: frame v3, `core_main`, the 1,428 IJVs with a Capital IQ id (`jv_bvdid` starting with CIQ)
+- Columns pulled: company id, company type id, company status id; security id, subtype, start and end date, primary flag; trading item id, security id, exchange id, status id, primary flag; reference names. No names, addresses or tickers
+- Output: `data/raw/ciq-jv-company-2026-12-01.parquet` (1,428 rows), `ciq-jv-securities-2026-12-01.parquet` (953 securities of 431 companies), `ciq-jv-tradingitems-2026-12-01.parquet` (1,666 rows), `ciq-listing-reference-2026-12-01.rds`; log `data/interim/wrds-ciq-listing-log-2026-12-01.md`
+- Counts: company type Public Company 181, Private Company 1,247; 193 IJVs have an equity security with an active trading item; trading items with a status id missing from the reference table: 525. The listed flag for these IJVs is derived in the panel build with a rule stated there
+- Handling: licensed, local only, gitignored
+- Collector: agent (orchestrator) on the PI's computer
+
+## Collection Event: 2026-12-01 (robustness sample u10_extra, usability threshold 10)
+- Purpose: robustness 13e of the pre-analysis plan
+- PI go-ahead: 2026-12-01, "Both pulls", confirmed after the size correction ("Run both, small first")
+- Sample: IJVs that enter `core_main` when the usability threshold is 10 instead of 20 Revelio employees (10 to 19 employees, at least 3 years, core match tiers, no size mismatch, main routes): 1,453 IJVs; matched tables built locally by `09_build_matched_dataset.R v3 u10_extra` from the stored positions (3,275 parent rows, 22,868 spells, 20,343 people)
+- Source and script: WRDS `revelio.individual_positions` (with the role lookup) and `revelio.individual_user_education`; `code/R/wrds/18_wrds_robustness_pulls.R u10_extra`
+- Output: `data/raw/revelio-histories-u10_extra-2026-12-01/` (19,657 people not already in the main histories, 112,809 positions), `data/raw/revelio-education-u10_extra-2026-12-01/` (19,801 people queried, 36,455 records), `data/raw/revelio-jv-positions-onet-u10_extra-2026-12-01/` (22,238 of 22,868 spell positions found, 96.8 percent with an occupation code); log `data/interim/wrds-robustness-pulls-log-2026-12-01.md`
+- Handling: licensed, local only, gitignored. The panel build for this sample is a later step
+- Collector: agent (orchestrator) on the PI's computer
+
+## Collection Event: 2026-12-01 (robustness sample core_extra, core)
+- Purpose: robustness 13b of the pre-analysis plan (`core` = `core_main` plus `core_extra`)
+- PI go-ahead: as above; scope correction recorded in `docs/decisions.md` (2026-12-01)
+- Sample: the 2,184 `core` IJVs outside `core_main` (2,148 Capital IQ prior co-ownership, 36 Orbis small-library sample); matched tables by `09_build_matched_dataset.R v3 core_extra` (5,639 parent rows, 2,209,497 spells, 1,686,477 people)
+- Script: `code/R/wrds/18_wrds_robustness_pulls.R core_extra` (histories, education, O\*NET codes), 10:15 to 11:35 on 2026-12-01 (restarted once at 10:17 after the agent changed the script's line endings during the run; finished parts were kept and skipped, none pulled twice)
+- Output: `data/raw/revelio-histories-core_extra-2026-12-01/` (1,653,016 people not already in the main histories, 331 parts), `data/raw/revelio-education-core_extra-2026-12-01/` (1,661,597 people queried, 333 parts), `data/raw/revelio-jv-positions-onet-core_extra-2026-12-01/` (2,140,174 of 2,209,497 spell positions found, 96.9 percent; 96.7 percent with an occupation code; 442 parts); log `data/interim/wrds-robustness-pulls-log-2026-12-01.md`. Each folder carries `blocks.csv` (ids per part), written after the run by the hardened script
+- Note: for the u10_extra people, about 2.3 percent of their own spell positions are absent from the histories pulled on 2026-12-01 (script review of 2026-12-01), probably Revelio data revisions since the October pull; the origin classification uses positions at other employers and is not affected
+- Handling: licensed, local only, gitignored
+- Collector: agent (orchestrator) on the PI's computer
+
+## Derived data: 2026-12-01 (robustness panels v2-u10, Capital IQ listing table)
+- Purpose: robustness 13e (usability threshold 10: `core_main` plus `u10_extra`) and robustness 13d (Capital IQ listing status) of the pre-analysis plan pap-v1.1; no new extraction, no WRDS connection
+- Scripts: `code/R/02_build_panel.R sample=u10`, `code/R/03_measures.R sample=u10` (same rules as the v2 build; `panel_config(mode, sample)` in `code/R/functions/panel_build.R`), `code/R/03b_listing_ciq.R`; checks `code/R/tests/check_panel_build.R` (synthetic, and `real sample=u10`), `code/R/tests/check_sample_panels.R sample=u10`
+- Inputs: the v2 inputs plus the matched tables and spells of `u10_extra` and the parts in `data/raw/revelio-{histories,education,jv-positions-onet}-u10_extra-2026-12-01/`, read together with the main extract folders; the Capital IQ tables of 2026-12-01
+- Outputs (licensed, gitignored): `data/processed/panel-ijv-{domain,domain-b,level,level-b,seniority,function,role50}-year-v2-u10.parquet`, `panel-ijv-attributes-v2-u10.parquet`, `panel-ijv-year-v2-u10.parquet`, `sample-construction-log-v2-u10.md`; interim `data/interim/panel-*-v2-u10.*`; structure report `data/interim/panel-structure-v2-u10-2026-12-01.md`; `data/processed/ijv-listing-ciq-v1.parquet` with pooled counts in `data/interim/listing-ciq-v1-2026-12-01.md`. The v2 main files were read, not written
+- Counts (structural): 8,913 IJVs (7,460 plus 1,453); 3,852,153 person-IJV pairs; 3,684,766 hires from the formation year to 2025 (v2: 3,665,781), 18,985 of them at `u10_extra` IJVs; 3,038,716 in 2010 to 2025 (v2: 3,022,586). Hired people of `u10_extra` IJVs with their history in the main extract 646, in the sample extract 18,242, in both 0, in neither 79. Domain panel 2,556,084 cell-years (v2: 2,470,783), 1,909,916 in 2010 to 2025, 491,745 with at least 5 employees (v2: 490,926); level panel 581,360 cell-years (v2: 528,560), 216,954 with at least 5 employees (v2: 213,010)
+- Inputs not covering `u10_extra`, set to missing (nothing pulled): Orbis headcounts and so `coverage_ratio` (all 1,453), parent industry (1,425 IJVs with a parent outside the table: resource-dependence variables missing), Capital IQ listing (216 Capital IQ-sourced IJVs). Parent Revelio families: covered (1,604 of 1,604 parents in Revelio). S13 exposure: coded from `shock-exposure-ijv-u10_extra-2026-12-01.csv` (entry below; 03 rerun the same day)
+- Capital IQ listing of `core_main` (proposed rule, not yet accepted; `reviews/gate-6-panel.md`): equity security with an active trading item 193 of 1,428 Capital IQ-sourced IJVs; company type Public Company 181 (all within the 193); `flag_listed_any` 727 listed IJVs against 534 under `flag_listed`
+- Checks: synthetic build 145 of 145 (the 96 existing checks plus 49 for the sample path and the listing rule); schema of the u10 panels 17 of 17; the `core_main` rows of the u10 hires, attributes, IJV-year table and seven panels equal the v2 files column by column (10 of 10 files)
+- Handling: licensed, local only, gitignored; nothing tabulated by exposure, host-country parent, score, domain, level or year; no model estimated. `core` (`core_main` plus `core_extra`) is built with the same commands and `sample=core` once its pull has finished
+
+## Derived data: 2026-12-01 (S13 exposure of the robustness samples u10_extra and core_extra)
+- Purpose: S13 exposure for the extra IJVs of robustness 13e and 13b, so that they enter the H4 and C1 samples of the robustness panels instead of being dropped; no new extraction, no WRDS connection
+- Script: `code/R/06_shock_exposure.R u10_extra` and `core_extra` (new sample argument; unknown arguments stop; without an argument the script is unchanged). The six S13 variants of the core_main rule applied to each extra IJV's own host and parent countries (direct parents; Orbis GUO country for the owner variant)
+- Inputs: `data/processed/ijv-matched-v3-<sample>-2026-10-09.csv`, `ijv-parents-v3-<sample>-2026-10-09.csv`, `data/raw/orbis-full-v3-2026-10-09.csv` (ownership and frame only; no spell, position or history read)
+- Outputs (licensed, gitignored): `data/interim/shock-exposure-ijv-u10_extra-2026-12-01.csv` (430 rows), `data/interim/shock-exposure-ijv-core_extra-2026-12-01.csv` (901 rows); the core_main file of 2026-11-24 is unchanged
+- Counts (exposure only): `u10_extra` main variant 78 exposed IJVs in 18 pairs (Ireland excluded 71; third-country pairs 1; Orbis GUO basis 84 in 21 pairs); in the u10 panels 713 `u10_extra` controls (after the owner-link rule) and 14 control-linked IJVs. `core_extra` main variant 271 exposed IJVs in 25 pairs (Ireland excluded 247; third-country pairs 45; Orbis-sourced 2); 683 frame controls before the owner-link rule
+- Checks: the sample branch, pointed at the core_main tables, reproduces all 2,074 S13 rows of the core_main file; after the rerun of `03_measures.R sample=u10` the synthetic build passes 145 of 145, the u10 schema check 17 of 17, and the core_main rows of all 10 u10 files still equal the v2 files
+- Handling: licensed, local only, gitignored; no outcome tabulated, no model estimated
+
+## Derived data: 2026-12-01 (robustness panels v2-core)
+- Purpose: robustness 13b (`core` = `core_main` plus `core_extra`); no new extraction
+- Scripts: `code/R/02_build_panel.R sample=core` (4.2 minutes), `code/R/03_measures.R sample=core` (1.4 minutes), `code/R/tests/check_panel_build.R real sample=core` (17 of 17), `code/R/tests/check_sample_panels.R sample=core` (core_main rows equal the v2 main build in 10 of 10 files)
+- Outputs (licensed, gitignored): `data/processed/panel-ijv-*-year-v2-core.parquet`, `panel-ijv-attributes-v2-core.parquet`, `panel-ijv-year-v2-core.parquet`, `sample-construction-log-v2-core.md`; structure report `data/interim/panel-structure-v2-core-2026-12-01.md`
+- Counts (structural): 9,644 IJVs (2,184 core_extra); main-period hires 4,165,626 (1,650,512 hires at core_extra IJVs over all years); domain panel 3,343,217 cell-years (2,347,751 in 2010 to 2025; 646,816 with at least 5 employees); level panel 727,206 cell-years; H4 S13 sample on the domain-b panel 3,008 IJVs, 470 exposed in 29 pairs, 2,538 controls in 543 dyads; core_extra people with histories only in the sample extract 1,593,927, in neither extract 9,812
+- Handling: licensed, local only, gitignored; nothing tabulated by exposure, host-country parent, score, domain, level or year

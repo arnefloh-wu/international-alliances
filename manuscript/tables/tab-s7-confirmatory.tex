@@ -1,0 +1,22 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={Confirmatory tests (pre-analysis plan pap-v1.1, part B)},
+note{}={Poisson pseudo-maximum likelihood (fixest::fepois) on the category count with log(denominator) as offset; coefficient = change in the log expected share. H1: n\_parent / n\_obs; H2: n\_local / n\_geo; H3: n\_local\_parent / n\_local; all with IJV x year fixed effects; cells IJV x domain x year (98 domains), hire years 2010-2025, at least 5 employees on 30 June, positive denominator. H1 and H3: IJVs with at least one parent in Revelio; H2: all of core\_main. Intervals two-way clustered by IJV and domain (t, G-1 df); IJV-clustered intervals beside them; decisive p from 999 permutations of the score rows over domains. H4a: n\_local / n\_geo; H4b (i): n\_local\_indep / n\_geo, IJVs with a host-country parent; both with IJV x domain, domain x year and IJV x year fixed effects on the domain-b panel (REG\_B, 22 broad-list codes), S13 sample (exposed and control IJVs with a parent in Revelio), anticipation 2016-2020 as its own term; intervals clustered by dyad; decisive p from the cluster score bootstrap by dyad with the null imposed (9,999 Rademacher draws). C1: IJV x level x year, IJV x level and level x year fixed effects, (a) n\_local / n\_geo, (b) n\_intl\_parent\_home / n\_geo; p\_C1 = max of the one-sided bootstrap p-values. Percent change = 100 (exp(b) - 1) per occupation SD (static) or for the treated cells (shock); pp = percentage points at the reference share (static: denominator-weighted mean share of the cells used; H4: exposed REG\_B cells 2010-2015; C1: exposed cells 2010-2015). Holm over the six family members.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-13}{solid, black, 0.05em},
+hline{1}={1-13}{solid, black, 0.08em},
+hline{8}={1-13}{solid, black, 0.08em},
+column{1-13}={}{halign=l},
+}                     %% tabularray inner close
+Test & Term & Estimate & CI basis & IJV-clustered CI & Percent change [95\% CI] & Percent per domain IQR & pp [95\% CI] & Reference share & Decisive p (one-sided) & Decisive test & Holm p & Verdict \\
+H1 & coord\_dependence & 0.226 [0.170, 0.282] & two-way (IJV, domain) & [0.189, 0.262] & 25.3 [18.5, 32.5] & 23.6 & 1.49 [1.09, 1.91] & 0.059 & 0.003 & permutation over domains & 0.015 & support \\
+H2 & local\_embeddedness & 0.008 [-0.007, 0.024] & two-way (IJV, domain) & [-0.002, 0.019] & 0.8 [-0.7, 2.4] & 0.8 & 0.61 [-0.50, 1.75] & 0.724 & 0.136 & permutation over domains & 0.544 & no support \\
+H3 & cd\_host & 0.187 [0.129, 0.245] & two-way (IJV, domain) & [0.140, 0.234] & 20.5 [13.7, 27.8] & 19.2 & 1.27 [0.85, 1.72] & 0.062 & 0.002 & permutation over domains & 0.012 & support \\
+H4a & exposed x post x REG\_B & 0.006 [-0.133, 0.145] & dyad & [-0.130, 0.143] & 0.6 [-12.4, 15.6] &  & 0.36 [-7.28, 9.15] & 0.585 & 0.466 & cluster score bootstrap by dyad & 1.000 & no support \\
+H4b (i) & exposed x post x REG\_B & -0.101 [-0.177, -0.026] & dyad & [-0.188, -0.014] & -9.6 [-16.2, -2.6] &  & -7.07 [-11.88, -1.88] & 0.733 & 0.916 & cluster score bootstrap by dyad & 1.000 & no support \\
+C1 & exposed x post: (a) local; (b) intl parent-origin home & (a) -0.058 [-0.128, 0.012]; (b) -0.710 [-1.530, 0.110] & dyad & (a) [-0.120, 0.004]; (b) [-1.493, 0.072] & (a) -5.6 [-12.0, 1.3]; (b) -50.8 [-78.4, 11.6] &  & (a) -3.48 [-7.45, 0.77]; (b) -1.82 [-2.80, 0.42] & (a) 0.619; (b) 0.036 & 0.958 & max of (a), (b) score bootstrap p & 1.000 & no support \\
+\end{talltblr}
+\end{table}

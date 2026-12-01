@@ -1,0 +1,7 @@
+jv_bvdid,parent_rank,parent_label,parent_bvdid,parent_name,parent_country,parent_entity_type,equity_share_current,parent_guo,guo_name,guo_country,parent_in_revelio,revelio_family_size
+SYN00013,1,A,SYNP0131,Synthetic Parent 0131,GB,Corporate,50,SYNG0131,Synthetic Owner,GB,TRUE,3
+SYN00013,2,B,SYNP0132,Synthetic Parent 0132,DE,Corporate,50,SYNG0132,Synthetic Owner,DE,TRUE,3
+SYN00014,1,A,SYNP0141,Synthetic Parent 0141,FR,Corporate,60,SYNG0141,Synthetic Owner,FR,TRUE,3
+SYN00014,2,B,SYNP0142,Synthetic Parent 0142,US,Corporate,40,SYNG0142,Synthetic Owner,US,TRUE,3
+SYN00015,1,A,SYNP0151,Synthetic Parent 0151,DE,Corporate,70,SYNG0151,Synthetic Owner,CI,TRUE,3
+SYN00015,2,B,SYNP0152,Synthetic Parent 0152,JP,Corporate,30,SYNG0152,Synthetic Owner,CI,TRUE,3

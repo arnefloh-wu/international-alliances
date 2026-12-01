@@ -287,3 +287,139 @@ fwrite(oews[, synthetic := TRUE], file.path(D, "oews-long.csv"))
 fwrite(rbindlist(exp), file.path(D, "seeded-cases.csv"))
 message(sprintf("synthetic panel-build input: %d IJVs, %d JV positions, %d spells, %d history positions, %d seeded expectations",
                 nrow(ijv), nrow(JP), nrow(S), nrow(HH), length(exp)))
+
+# ---- Robustness sample u10 (extra IJVs 13 to 15; 02 and 03 run with "synthetic sample=u10") ---------
+# Mirrors the real layout (09_build_matched_dataset.R v3 u10_extra, 18_wrds_robustness_pulls.R): the
+# extra IJVs have their own matched tables and spell table; their JV positions sit in the main
+# JV-position file and their parents' families in the main family table; histories, education and
+# O*NET codes of people not already in the main extracts sit in the sample folders, those of people
+# already there (here: person 10, hired by core_main IJV 2) only in the main folders. The S13
+# exposure file, the Orbis headcounts and the parent-industry table do not cover the extra IJVs; the
+# Capital IQ listing pull covers the Capital IQ-sourced IJVs of core_main only (IJV 11).
+# No random draw below, so every main table above is the same as before this block was added.
+X <- "u10_extra"
+for (s in c("revelio-histories", "revelio-jv-positions-onet", "revelio-education")) dir.create(file.path(D, paste0(s, "-", X)))
+xijv <- copy(ijv[1:3])[, `:=`(jv_bvdid = sprintf("SYN%05d", 13:15), jv_name = sprintf("Synthetic Venture %02d", 13:15),
+                             jv_country = c("GB", "FR", "DE"), source = c("orbis", "orbis", "ciq"), rcid_jv = 900000L + 13:15,
+                             n_emp = 14L, function_cells_5 = 1L, seniority_cells_5 = 1L)]
+xijv[3, `:=`(formation_year = 2010L, route = "capital_iq_current", admitted_by = "ciq")]
+xpp <- data.table(jv = rep(13:15, each = 2), rank = rep(1:2, 3), ctry = c("GB", "DE", "FR", "US", "DE", "JP"), share = c(50, 50, 60, 40, 70, 30))
+xpar <- xpp[, .(jv_bvdid = sprintf("SYN%05d", jv), parent_rank = rank, parent_label = c("A", "B")[rank],
+                parent_bvdid = sprintf("SYNP%03d%d", jv, rank), parent_name = sprintf("Synthetic Parent %03d%d", jv, rank),
+                parent_country = ctry, parent_entity_type = "Corporate", equity_share_current = share,
+                parent_guo = sprintf("SYNG%03d%d", jv, rank), guo_name = "Synthetic Owner", guo_country = ctry,
+                parent_in_revelio = TRUE, revelio_family_size = 3L)]
+xpar[jv_bvdid == "SYN00015", guo_country := "CI"]
+stopifnot(identical(names(xijv), names(ijv)), identical(names(xpar), names(par)))
+fwrite(xijv, file.path(D, sprintf("ijv-matched-%s.csv", X)))
+fwrite(xpar, file.path(D, sprintf("ijv-parents-%s.csv", X)))
+fwrite(xpar[, .(parent_bvdid, rcid = fam_rcid(as.integer(substr(jv_bvdid, 4, 8)), parent_rank, 1:3)), by = .(jv_bvdid, parent_rank)][, .(parent_bvdid, rcid)],
+       file.path(D, "parent-groups.csv"), append = TRUE)
+XJ <- list(); XH <- list(); XE <- list(); xexp <- list()
+xcty <- setNames(cname[xijv$jv_country], 13:15)
+xjv <- function(u, j, start, end = NA, role = 1L, sen = 3L) {
+  pid <<- pid + 1
+  XJ[[length(XJ) + 1L]] <<- data.table(user_id = u, position_id = pid, rcid = 900000 + j, start_date = d8(start), end_date = d8(end),
+                                        country = unname(xcty[as.character(j)]), seniority = sen, role_k17000_v3 = roles$role_k17000_v3[role],
+                                        job_category = roles$role_k10_v3[role], role_k50_v3 = roles$role_k50_v3[role], jv = j)
+  invisible(pid)
+}
+xh <- function(u, rcid, start, end = NA, country = "Germany", where = "sample") {
+  pid <<- pid + 1
+  XH[[length(XH) + 1L]] <<- data.table(user_id = u, position_id = pid, rcid = rcid, start_date = d8(start), end_date = d8(end), country = country, where = where)
+  invisible(pid)
+}
+xedu <- function(u, end_year, country, where = "sample") XE[[length(XE) + 1L]] <<- data.table(user_id = u, education_number = 9000 + length(XE) + 1,
+  startdate = d8(sprintf("%d-01-01", end_year - 3)), enddate = d8(sprintf("%d-01-01", end_year)), degree = "Bachelor", university_country = country, where = where)
+xexpect <- function(case, user, jv, what, value) xexp[[length(xexp) + 1L]] <<- data.table(case = case, user_id = user, jv_bvdid = sprintf("SYN%05d", jv), what = what, value = as.character(value))
+# Where each person's JV positions sit in the history extract (histories hold the whole career).
+jv_hist_where <- c("5001" = "sample", "10" = "main", "5003" = "both", "5004" = "sample", "5005" = "sample", "5006" = "sample")
+
+# X01 history only in the sample folder: parent A of IJV 13 (GB host, GB parent), in the UK: local parent-origin;
+# the occupation comes from the sample's O*NET part.
+xjv(5001, 13, "2016-03-01", NA, role = 1); xh(5001, fam_rcid(13, 1, 1), "2010-01-01", "2016-01-31", "United Kingdom")
+xexpect("X01 history in the sample folder", 5001, 13, "cat_w3", "local_parent"); xexpect("X01 history in the sample folder", 5001, 13, "onet_source", "position")
+xexpect("X01 history in the sample folder", 5001, 13, "domain", "15-1")
+# X02 history only in the main folder: person 10 (hired by core_main IJV 2 in 2020, positions there to 2024-06-30
+# in Germany) joins IJV 14 (FR host) in 2025; the IJV 2 position is an independent international prior position.
+xjv(10, 14, "2025-01-15", NA, role = 6)
+xexpect("X02 history in the main folder", 10, 14, "cat_w1", "intl_indep"); xexpect("X02 history in the main folder", 10, 14, "cat_w3", "intl_indep")
+xexpect("X02 history in the main folder", 10, 2, "cat_w3", "local_indep")      # the person's core_main hire is unchanged
+# X03 history in both folders (every position twice): counted once, local independent.
+xjv(5003, 14, "2018-09-01", NA, role = 2); xh(5003, 500999, "2012-01-01", "2018-06-30", "France", where = "both")
+xexpect("X03 history in both folders", 5003, 14, "cat_w3", "local_indep"); xexpect("X03 history in both folders", 5003, 14, "n_hires_person", 1)
+# X04 entrant, education in the sample folder (Germany, IJV 15 hosted in DE).
+xjv(5004, 15, "2019-09-01", NA, role = 8, sen = 1); xedu(5004, 2018, "Germany")
+xexpect("X04 entrant, education in the sample folder", 5004, 15, "entrant_e1", TRUE); xexpect("X04 entrant, education in the sample folder", 5004, 15, "entrant_place", "local")
+# X05 entrant, education only in the main folder (France; IJV 13 hosted in GB).
+xjv(5005, 13, "2020-02-01", NA, role = 6); xedu(5005, 2019, "France", where = "main")
+xexpect("X05 entrant, education in the main folder", 5005, 13, "entrant_e3", TRUE); xexpect("X05 entrant, education in the main folder", 5005, 13, "entrant_place", "intl")
+# X06 hire before the formation year of an extra IJV (IJV 15, formed 2010): no hire, as in core_main.
+xjv(5006, 15, "2008-05-01", NA, role = 6); xexpect("X06 hire before formation (extra IJV)", 5006, 15, "n_hires_person", 0)
+# Volume: six people per extra IJV, no history beyond the JV position, no education.
+for (j in 13:15) for (k in 1:6) xjv(6000 + 10 * j + k, j, sprintf("%d-%02d-15", 2011 + k, k), NA, role = ((j + k) %% 9) + 1, sen = ((j * k) %% 7) + 1)
+XJ <- rbindlist(XJ)
+XJ[, fy := xijv$formation_year[jv - 12L]]
+xref <- XJ[!is.na(start_date), {
+  y0 <- max(year(start_date), fy); y1 <- min(year(fifelse(is.na(end_date), DATA_END, end_date)), 2026L)
+  ys <- if (y1 >= y0) seq(y0, y1) else integer()
+  ys <- ys[jun30(ys) >= start_date & jun30(ys) <= fifelse(is.na(end_date), DATA_END, end_date)]
+  list(first_reference_year = if (length(ys)) min(ys) else NA_integer_, last_reference_year = if (length(ys)) max(ys) else NA_integer_, n_ref = length(ys))
+}, by = .(position_id)]
+XJ[xref, on = "position_id", `:=`(first_reference_year = i.first_reference_year, last_reference_year = i.last_reference_year, n_reference_dates = i.n_ref)]
+XS <- XJ[!is.na(first_reference_year), .(jv_bvdid = sprintf("SYN%05d", jv), rcid = as.integer(rcid), user_id, position_id, start_date, end_date,
+           ongoing = is.na(end_date), first_reference_year = as.numeric(first_reference_year), last_reference_year = as.numeric(last_reference_year),
+           n_reference_dates = as.integer(n_reference_dates), country, seniority = as.integer(seniority), role_k17000_v3,
+           function_role_k10 = job_category, role_k50_v3, synthetic = TRUE)]
+stopifnot(identical(names(XS), names(S)))
+arrow::write_parquet(XS, file.path(D, sprintf("ijv-employee-spells-%s.parquet", X)))
+XJP <- XJ[, .(user_id, position_id, rcid = as.numeric(rcid), start_date, end_date, country, seniority = as.integer(seniority),
+              role_k17000_v3, job_category, role_k50_v3, synthetic = TRUE)]
+arrow::write_parquet(rbind(JP, XJP), file.path(D, "revelio-jv-positions.parquet"))          # JV positions: one main file
+XO <- unique(XS[, .(position_id, role_k17000_v3)], by = "position_id")
+XO[, onet_code := roles$onet_code[match(role_k17000_v3, roles$role_k17000_v3)]]
+arrow::write_parquet(XO[, .(position_id, onet_code, synthetic = TRUE)], file.path(D, sprintf("revelio-jv-positions-onet-%s", X), "part-0001.parquet"))
+# Histories: the JV positions plus the prior positions, in the main folder, the sample folder or both.
+XHH <- rbind(rbindlist(XH), XJ[, .(user_id, position_id, rcid, start_date, end_date, country, where = jv_hist_where[as.character(user_id)])], use.names = TRUE)
+XHH[is.na(where), where := "sample"]
+XHH[, `:=`(ultimate_parent_rcid = rcid, seniority = 3L, role_k17000_v3 = "syn role 01", job_category = "Engineer", synthetic = TRUE)]
+hcols <- names(HH)
+HH2 <- rbind(HH, XHH[where %chin% c("main", "both"), ..hcols])
+half2 <- HH2$user_id %% 2 == 0
+arrow::write_parquet(HH2[half2], file.path(D, "revelio-histories", "part-0001.parquet"))
+arrow::write_parquet(HH2[!half2], file.path(D, "revelio-histories", "part-0002.parquet"))
+arrow::write_parquet(XHH[where %chin% c("sample", "both"), ..hcols], file.path(D, sprintf("revelio-histories-%s", X), "part-0001.parquet"))
+XE <- rbindlist(XE)
+ecols <- c("user_id", "education_number", "startdate", "enddate", "degree", "university_country")
+arrow::write_parquet(rbind(rbindlist(ED), XE[where == "main", ..ecols])[, synthetic := TRUE], file.path(D, "revelio-education", "part-0001.parquet"))
+arrow::write_parquet(XE[where == "sample", ..ecols][, synthetic := TRUE], file.path(D, sprintf("revelio-education-%s", X), "part-0001.parquet"))
+# Frame rows (IJV 15 has an ISIN, so the ISIN proxy flags it while its Capital IQ status is unknown).
+fwrite(data.table(jv_bvdid = xijv$jv_bvdid, jv_listed = c("Unlisted", "Unlisted", ""), jv_isin = c("", "", "SYNISIN0015"),
+                  source = xijv$source, synthetic = TRUE), file.path(D, "orbis-frame.csv"), append = TRUE)
+# Capital IQ listing tables of 17_wrds_ciq_listing.R for the Capital IQ-sourced IJV of core_main (company 11):
+# a Public Company whose equity security is delisted and whose units trade actively, so the proposed
+# rule (equity with an active trading item) says not listed and the alternative reading says listed.
+arrow::write_parquet(data.table(companyid = 11, companytypeid = 4L, companystatustypeid = 1L), file.path(D, "ciq-jv-company.parquet"))
+arrow::write_parquet(data.table(securityid = c(1101, 1102), companyid = 11, securitysubtypeid = c(1L, 2L),
+                                securitystartdate = as.POSIXct(c("2004-10-05", NA), tz = "UTC"), securityenddate = as.POSIXct(c(NA, NA), tz = "UTC"),
+                                primaryflag = c(1L, 0L)), file.path(D, "ciq-jv-securities.parquet"))
+arrow::write_parquet(data.table(tradingitemid = c(2101, 2102), securityid = c(1101, 1102), exchangeid = 1, tradingitemstatusid = c(4L, 15L),
+                                primaryflag = 1), file.path(D, "ciq-jv-tradingitems.parquet"))
+saveRDS(list(companytype = data.table(companytypeid = 4:5, companytypename = c("Public Company", "Private Company")),
+             companystatus = data.table(companystatustypeid = 1:2, companystatustypename = c("Operating", "Operating Subsidiary")),
+             secsubtype = data.table(securitysubtypeid = 1:2, securitysubtypename = c("Synthetic common", "Synthetic units"), securitytypeid = 1:2),
+             sectype = data.table(securitytypeid = 1:2, securitytypename = c("Synthetic equity", "Synthetic units"), securitygroupid = c(3L, 1L)),
+             secgroup = data.table(securitygroupid = c(1L, 3L), securitygroupname = c("Units", "Equity")),
+             tistatus = data.table(tradingitemstatusid = c(4L, 15L), tradingitemstatusname = c("Delisted, or suspended indefinitely", "Active")),
+             exchange = data.table(exchangeid = 1, exchangename = "Synthetic exchange", countryid = 1), synthetic = TRUE),
+        file.path(D, "ciq-listing-reference.rds"))
+# S13 rows of the extra IJVs (as written by 06_shock_exposure.R u10_extra): IJV 13 (GB host, DE parent)
+# is exposed in every variant that applies to it; IJVs 14 (FR host, FR and US parents) and 15 (DE host,
+# DE and JP parents) are not exposed and become controls in 03_measures.R.
+fwrite(data.table(shock = "S13", variant = c("main: EU27+EEA+CH, parent-host pairs, onset 2021", "Ireland excluded (Common Travel Area)",
+                                             "announcement onset 2016", "Orbis-sourced, direct country", "Orbis-sourced, owner (GUO) country"),
+                  jv_bvdid = "SYN00013", pair = "GB-DE", onset = c(2021L, 2021L, 2016L, 2021L, 2021L)),
+       file.path(D, sprintf("shock-exposure-ijv-%s.csv", X)))
+fwrite(rbindlist(xexp), file.path(D, sprintf("seeded-cases-%s.csv", X)))
+message(sprintf("synthetic robustness sample %s: %d IJVs, %d JV positions, %d spells, %d history positions, %d seeded expectations",
+                X, nrow(xijv), nrow(XJP), nrow(XS), nrow(XHH), length(xexp)))

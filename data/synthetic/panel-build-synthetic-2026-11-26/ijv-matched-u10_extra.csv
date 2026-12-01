@@ -1,0 +1,4 @@
+jv_bvdid,jv_name,jv_country,region,industry,formation_year,formation_year_missing,source,route,admitted_by,exposure_group,n_parents,rcid_jv,match_tier,match_method,match_score,manual_by,n_emp,n_years,function_cells_5,seniority_cells_5,jv_employees_orbis,operating_parents,strategic,flag_pre_formation_10y,flag_holding_vehicle,jv_website,jv_lei
+SYN00013,Synthetic Venture 13,GB,synthetic,manufacturing,2005,FALSE,orbis,orbis_base,base,,2,900013,auto,exact,1,,14,15,1,1,50,2,TRUE,FALSE,FALSE,"",""
+SYN00014,Synthetic Venture 14,FR,synthetic,manufacturing,2005,FALSE,orbis,orbis_base,base,,2,900014,auto,exact,1,,14,15,1,1,50,2,TRUE,FALSE,FALSE,"",""
+SYN00015,Synthetic Venture 15,DE,synthetic,manufacturing,2010,FALSE,ciq,capital_iq_current,ciq,,2,900015,auto,exact,1,,14,15,1,1,50,2,TRUE,FALSE,FALSE,"",""
