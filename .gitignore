@@ -34,6 +34,9 @@ manuscript/manuscript.docx
 manuscript/manuscript.pdf
 code/quarto/*.html
 code/quarto/*.docx
+# Rendered results dashboards (carry results; built by code/R/13_results_dashboard.R)
+code/dashboard/results-dashboard-*.html
+!code/dashboard/results-dashboard-template.html
 
 # Local secrets (Zotero API key, Web of Science key)
 .env

@@ -49,7 +49,10 @@ the method guide for the estimation part of the pre-analysis plan and for
 `/estimate`; before gate 6 it works on simulated panels only.
 `/results-visualizer` builds an interactive HTML dashboard of the stage 7
 results (model estimates only, no licensed rows) from the result files in
-`data/interim/stage7/`; the rendered file stays local.
+`data/interim/stage7/`; the rendered file stays local. `/results-reporter`
+checks the script-written tables and figures against the JIBS conventions,
+writes the results fact sheet and the comparison with the pre-analysis plan
+for `/write-section results`, and drafts the code-only replication README.
 
 ## Local tooling
 
@@ -194,17 +197,22 @@ order above); with `sample=u10` or `sample=core` they build the robustness
 panels 13e and 13b (`core_main` plus the sample's extra IJVs, same rules, tag
 `v2-<sample>`) without touching the v2 main files; `04_estimate.R` and `05_robustness.R` are the scripts of stage 7,
 run by `/estimate` after gate 6.
-`04_estimate.R` already holds the models of the draft hypotheses (functions in
-`code/R/functions/estimation.R`) and runs now only on simulated panels; without
-the argument `synthetic` it stops until `reviews/gate-6-panel.md` is approved:
+Both read the v2 panels (gate 6 approved) and write their results to
+`data/interim/stage7/` (gitignored), the tables to `manuscript/tables/tab-s7-*`
+and the figures to `manuscript/figures/fig-s7-*`; with the argument `synthetic`
+they run on simulated panels with planted effects instead:
 
 ```
-Rscript code/R/tests/synthetic_panel.R                 # simulated IJV x function x year and x level x year panels with planted effects
-Rscript code/R/04_estimate.R synthetic                 # all models on the simulated panel, with a check against the planted effects
-Rscript code/R/tests/check_estimate_recovery.R 500     # Monte Carlo: power, false-positive rates and bias over 500 draws (about 13 minutes)
+Rscript code/R/04_estimate.R synthetic                 # simulated panels: recovery of planted effects and nulls
+Rscript code/R/05_robustness.R synthetic
+Rscript code/R/04_estimate.R real                      # about 3 minutes
+Rscript code/R/05_robustness.R real                    # about 5 minutes
+Rscript code/R/13_results_dashboard.R real             # interactive HTML dashboard of the results (code/dashboard/, gitignored)
 ```
 
-`05_robustness.R` is still a skeleton.
+`13_results_dashboard.R` (skill `/results-visualizer`) reads the stage 7 result
+files, checks the baseline rows against `tab-s7-confirmatory.md`, and writes
+`code/dashboard/results-dashboard-<world>.html`; see `code/dashboard/README.md`.
 
 ### How the scripts behave
 
