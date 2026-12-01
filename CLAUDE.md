@@ -32,10 +32,11 @@ contingencies. Microfoundations are excluded unless the interviews call for
 them. The focal shock is not fixed in advance: the workflow compares
 candidate shocks (`/shock-options`) before one is chosen.
 
-Design: exploratory sequential mixed-method study.
-- Phase 1 (qualitative): systematic recoding of existing manager interviews
-  to ground the construct and its operationalization.
-- Phase 2 (quantitative, primary): longitudinal panel of IJVs at the
+Design: one archival study (PI, 2026-12-01). The project was planned as an
+exploratory sequential mixed-method study; the qualitative phase (recoding
+of existing manager interviews) was set aside on 2026-11-23 and is not part
+of the manuscript.
+- Quantitative study: longitudinal panel of IJVs at the
   IJV x function x year level (and IJV x hierarchical level x year),
   built from Orbis Crossborder Investment and Revelio Labs, with a
   two-way fixed effects interaction model as the baseline and an

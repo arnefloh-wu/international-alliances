@@ -68,7 +68,7 @@ replication_standard:  code-only package: scripts in code/R/ reproduce every tab
 # ---------- SKILL-SPECIFIC — paper-drafter ----------
 section_convention:    headed sections, unnumbered (manuscript/_quarto.yml: number-sections false); one Quarto file per section, assembled by manuscript/manuscript.qmd
 hedging:               conventional and calibrated to the design (academic-writing skill, section 4; CLAUDE.md rule 4): associational for H1 to H3, no causal wording for H4 and C1 unless the plan's conditions hold, one hedge per claim
-multi_study:           open: the qualitative study (stage 3) is set aside since 2026-11-23 and the mixed-method scope is to be revisited at stage 8 (docs/decisions.md, 2026-11-24); until the PI decides, the paper is drafted as a single archival study and Study 1 is not drafted
+multi_study:           false: one archival study (PI, 2026-12-01, docs/decisions.md, stage 8 decision 1); Study 1 is not drafted, and the interviews appear at most as a direction for future research
 blind_review:          true: JIBS reviews anonymized (docs/jibs-guidelines-notes.md, "verify"); no author names, affiliations, acknowledgments, grant numbers or self-identifying citations in the review version
 voice_sample_type:     Arne's own prior writing, already encoded in the academic-writing skill (two of his papers plus two exemplars)
 voice_sample_path:     skill academic-writing:academic-writing (sections 1, 2 and 8 serve as the voice profile and the final checklist)
