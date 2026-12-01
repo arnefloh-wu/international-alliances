@@ -1,0 +1,17 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={H1, levels part (exploratory)},
+note{}={Exploratory (pre-analysis plan rules, decision 7). Poisson, n\_parent with offset log(n\_obs), IJV x year fixed effects, IJV x level x year cells (level mapping a), hire years 2010-2025, at least 5 employees, IJVs with a parent in Revelio; intervals clustered by IJV. No permutation test, no multiple-testing adjustment, no support classification. coord\_role cannot be separated from other senior-junior differences, such as longer prior careers.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-6}{solid, black, 0.05em},
+hline{1}={1-6}{solid, black, 0.08em},
+hline{3}={1-6}{solid, black, 0.08em},
+column{1-6}={}{halign=l},
+}                     %% tabularray inner close
+Term & Estimate & Percent change & pp at mean share & Cells used & IJVs \\
+coord\_role (executive, middle management vs professional, operational) & 0.326 [0.282, 0.371] & 38.6 [32.5, 44.9] & 3.83 & 27,393 & 1,124 \\
+\end{talltblr}
+\end{table}

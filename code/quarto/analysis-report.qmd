@@ -1,44 +1,261 @@
 ---
 title: "Analysis report: differentiated international integration in IJVs"
-subtitle: "Stage 7, estimation results and robustness"
+subtitle: "Stage 7, estimation results and robustness (pre-analysis plan pap-v1.1, panels v2)"
 date: today
 format:
   docx: default
-  html: default
+  html:
+    embed-resources: true
 execute:
   echo: false
   warning: false
+knitr:
+  opts_knit:
+    root.dir: "../.."
 ---
 
 ```{r setup}
+#| include: false
 source("code/R/00_setup.R")
-models <- readRDS(file.path(paths$interim, "models-baseline.rds"))
+source("code/R/functions/estimation.R")
+rd <- file.path(paths$interim, "stage7")
+rr <- function(n) readRDS(file.path(rd, paste0(n, ".rds")))
+F <- rr("final"); ST <- rr("static"); PM <- rr("perm"); SH <- rr("shock"); C1 <- rr("c1"); LV <- rr("levels")
+RB <- if (file.exists(file.path(rd, "rob-all.rds"))) rr("rob-all") else NULL
+PL <- if (file.exists(file.path(rd, "rob-placebo.rds"))) rr("rob-placebo") else NULL
+BD <- if (file.exists(file.path(rd, "rob-bands.rds"))) rr("rob-bands") else NULL
+tab <- function(name) { f <- file.path(paths$tables, paste0(name, ".md")); if (file.exists(f)) cat(readLines(f), sep = "\n") else cat("Table", name, "not yet written.\n") }
+fig <- function(name) file.path("..", "..", paths$figures, paste0(name, ".png"))
+b <- F$b; v <- F$verdict
+e3 <- function(x) formatC(x, format = "f", digits = 3); e1 <- function(x) formatC(x, format = "f", digits = 1); e2 <- function(x) formatC(x, format = "f", digits = 2)
+pv <- function(p) if (is.na(p)) "NA" else if (p < 0.001) "< 0.001" else formatC(p, format = "f", digits = 3)
+ci <- function(r, vc) sprintf("%s [%s, %s]", e3(r$estimate), e3(r[[paste0("ci_low_", vc)]]), e3(r[[paste0("ci_high_", vc)]]))
+pc <- function(r) sprintf("%s percent [%s, %s]", e1(r$pct), e1(r$pct_low), e1(r$pct_high))
+pp <- function(r) sprintf("%s percentage points [%s, %s]", e2(r$pp), e2(r$pp_low), e2(r$pp_high))
+cdn <- ST$base$H3[term == "CDN"]
+es4 <- SH$es$H4a
+nsame <- function(h) if (is.null(RB)) NA else RB[id == h & decisive_term == TRUE & !is.na(same_sign), sum(same_sign)]
+nall <- function(h) if (is.null(RB)) NA else RB[id == h & decisive_term == TRUE & !is.na(same_sign), .N]
 ```
 
-## Sample
+## Status, scope and how to read this report
 
-The quant-analyst agent reports the panel dimensions, the cell-size
-threshold applied, and the number of exposed and unexposed IJVs.
+This report covers stage 7 of the workflow (`/estimate`). The binding plan is `reviews/gate-5-pre-analysis-plan.md` (tag `pap-v1.0`) read together with the amendments and readings of 2026-12-01 in `docs/decisions.md` (tag `pap-v1.1`). Gate 6 was approved with changes and the models use the rebuilt `-v2` panels only. Every number in the text below is computed in this document from the result files that `code/R/04_estimate.R` and `code/R/05_robustness.R` write to `data/interim/stage7/`, and every table is the file the scripts wrote to `manuscript/tables/`. The prose interpretation was written for the run of 2026-12-01; if the scripts are rerun on changed inputs, the numbers update but the wording does not.
 
-## Baseline results
+Before the real data were touched, the same code ran on simulated twins of the panels with planted effects (`code/R/tests/synthetic_stage7_panels.R`). It recovered the planted effects and returned estimates close to zero where none were planted, in both an effect world and a null world, with a paired check that isolates the planted effect (`data/synthetic/stage7-synthetic-2026-12-01/effect/recovery-effect.md` and `null/recovery-null.md`).
+
+The static hypotheses H1 to H3 are associations between domains inside the same IJV-year. Causal language is reserved for H4 and only if the S13 pre-trend criterion of the plan is met (`CLAUDE.md`, rule 4). The pre-trend results are therefore reported first.
+
+## Samples
 
 ```{r}
-modelsummary(models, estimate = "{estimate} [{conf.low}, {conf.high}]", statistic = NULL)
+#| results: asis
+tab("tab-s7-samples")
 ```
 
-For each hypothesis the agent states the pre-registered criterion from
-`reviews/gate-5-pre-analysis-plan.md` and whether the estimate meets it:
-supported, partially supported, or not supported.
+## S13 pre-trends (reported before any causal reading)
 
-## Pre-trends and event study
+The plan's pre-trend rule for H4a (part B, section 2; PI decision of 2026-11-25) uses one pooled lead for 2010 to 2012 against the 2013 to 2015 reference, with a two-sided p-value from the cluster score bootstrap by dyad, and fails if p < 0.10. Because fewer than 25 exposed `REG_B` cells have a positive denominator in each of the years 2010 to 2012 (`r paste(SH$lead_cells$N, collapse = ", ")`), the leads are shown pooled, as the display rule requires.
 
-![](../../manuscript/figures/fig-event-study.png)
+For H4a the pooled lead is `r e3(es4$lead_est)` with a bootstrap p-value of `r pv(es4$lead_p2_boot)`, so the rule `r ifelse(es4$pretrend_pass, "passes", "fails")`. The separate leads, the dyad-clustered Wald test of the three leads (p = `r pv(es4$wald_p)`) and the 2010 to 2015 slope (`r e3(es4$slope$estimate)`, 95 percent CI `r e3(es4$slope$ci_low)` to `r e3(es4$slope$ci_high)`) are reported and do not decide. A non-rejection is not proof of parallel trends: the pooled test would detect, with 80 percent power, a linear differential trend of `r e3(es4$delta80)` per year on the log scale, which would bias the H4a estimate by about `r e3(es4$bias80)`. That is a large undetectable trend relative to the effect sizes at stake, so the test has little power. The same rule passes for H4b (i) (p = `r pv(SH$es$H4bi$lead_p2_boot)`), C1 (a) (p = `r pv(C1$es$C1a$lead_p2_boot)`) and C1 (b) (p = `r pv(C1$es$C1b$lead_p2_boot)`). For C1 (b) the 2010 to 2015 slope is `r e3(C1$es$C1b$slope$estimate)` (95 percent CI `r e3(C1$es$C1b$slope$ci_low)` to `r e3(C1$es$C1b$slope$ci_high)`), which excludes zero although the decisive pooled test passes.
 
-## Robustness
+The second condition for causal wording about H4a is that the `HonestDiD` relative-magnitude bound with M-bar = 1 excludes zero. It `r ifelse(isTRUE(SH$honest$rm1_excludes_zero), "does", "does not")` (robust 95 percent set `r e3(SH$honest$rm[Mbar == 1]$lb)` to `r e3(SH$honest$rm[Mbar == 1]$ub)`). Causal language for H4a is therefore `r ifelse(F$causal_h4a, "permitted, conditional on parallel trends", "not permitted")`; the H4 results below are described as patterns. The anticipation term for 2016 to 2020 is `r ci(SH$base$H4a[term == "EAR"], "dyad")` (one-sided bootstrap p = `r pv(SH$antic$p_pos)`), so the plan's anticipation clause (p < 0.10) `r ifelse(SH$antic$p_pos < 0.10, "applies", "does not apply")`.
 
-Staggered estimators, fractional response, cell thresholds, alternative
-function classifications, placebo shocks, ownership-adjusted dominance.
+```{r}
+#| results: asis
+tab("tab-s7-pretrend")
+```
 
-## Surprises and exploratory findings
+![H4a event study (pooled lead 2010 to 2012, reference 2013 to 2015, anticipation window shaded)](`r fig("fig-s7-event-study-h4a")`)
 
-Labelled as exploratory; not in the pre-analysis plan.
+```{r}
+#| results: asis
+tab("tab-s7-event-study")
+tab("tab-s7-honestdid")
+```
+
+## Confirmatory results
+
+```{r}
+#| results: asis
+tab("tab-s7-confirmatory")
+```
+
+Holm's procedure runs over the six family members H1, H2, H3, H4a, H4b test (i) and C1 at a family-wise alpha of 0.05. The classification follows part B, section 3: support needs a positive coefficient, a Holm-adjusted p below 0.05 and every core check holding; robustness results cannot raise a classification.
+
+```{r}
+#| results: asis
+tab("tab-s7-core-checks")
+```
+
+### H1 (organizational origin)
+
+Criterion: the `coord_dependence` slope in the Poisson model of parent-origin hires among hires with an observed prior position, with IJV x year fixed effects, is positive with a Holm-adjusted one-sided permutation p-value below 0.05, and the core checks (same sign in the fractional logit and linear models, without imputed-score positions, under the 5-hires cell rule) hold.
+
+The estimate is `r ci(b$H1, "twoway")` (two-way clustered interval), a change of `r pc(b$H1)` in the parent-origin share per occupation-level standard deviation of `coord_dependence`, `r e1(b$H1$pct_iqr)` percent across the domain interquartile range, or `r pp(b$H1)` against a mean share of `r e3(b$H1$pp_ref)`. The permutation p-value is `r pv(F$p1[["H1"]])` (`r PM$H1$B` permutations over `r PM$H1$groups` domains) and the Holm-adjusted p-value `r pv(F$holm[["H1"]])`. All three core checks hold. Verdict by the plan's criterion: **`r v[["H1"]]`**. In plain terms: inside the same IJV and year, domains whose occupations involve more coordination of others' work draw a larger share of their hires from the parents' groups. This is an association between domains, and the measurement caveat of the plan applies: O\*NET measures coordination in general, not dependence on the IJV's parents, and the outside raters' parent-coordination scale correlates only weakly with the O\*NET score (Spearman rho = 0.134 over 50 groups; `docs/decisions.md`, 2026-11-26).
+
+### H2 (geographic origin)
+
+Criterion: the `local_embeddedness` slope in the Poisson model of local hires among hires whose prior position has a country (`n_geo`, gate 6 reading 3), on all of `core_main`, positive with a Holm-adjusted permutation p below 0.05.
+
+The estimate is `r ci(b$H2, "twoway")`, `r pc(b$H2)` per standard deviation and `r e1(b$H2$pct_iqr)` percent across the domain interquartile range, against a mean local share of `r e3(b$H2$pp_ref)`. The permutation p-value is `r pv(F$p1[["H2"]])` and the Holm-adjusted p-value `r pv(F$holm[["H2"]])`. Verdict: **`r v[["H2"]]`**. The point estimate is also small by the plan's reading (below 5 percent of the mean share across the domain interquartile range). Within an IJV-year, domains that O\*NET rates as more dependent on the host environment do not recruit a visibly larger local share.
+
+### H3 (channel of localization; anchor)
+
+Criterion: the `coord_dependence` slope for IJVs with a host-country parent (`cd_host`) in the Poisson model of local parent-origin hires among local hires, positive with a Holm-adjusted permutation p below 0.05, core checks holding.
+
+The estimate is `r ci(b$H3, "twoway")`, `r pc(b$H3)` per standard deviation, `r pp(b$H3)` against a mean share of `r e3(b$H3$pp_ref)`. The permutation p-value is `r pv(F$p1[["H3"]])`, Holm-adjusted `r pv(F$holm[["H3"]])`, and all core checks hold. Verdict: **`r v[["H3"]]`**. The effective sample is small because local parent-origin hires are rare: `r format(ST$h3_effective$ijv_years_with_local_parent_hire, big.mark = ",")` IJV-years have at least one local parent-origin hire.
+
+The boundary condition, a weaker slope in IJVs without a host-country parent, is a secondary test. The slope without a host-country parent is `r ci(cdn, "twoway")`, practically as large as with one; the difference (no host-country parent minus host-country parent) is `r ci(ST$h3b, "twoway")` with a one-sided two-way clustered p of `r pv(ST$h3b$p1_twoway)` (`r ST$h3b_nohost_ijvs_pos` IJVs without a host-country parent contribute a positive outcome, so the clustered errors apply; the score bootstrap by IJV gives `r pv(ST$h3b_boot$p_neg)`). The boundary condition is not borne out.
+
+### H4a (S13, regulatory domain)
+
+Criterion: the exposed x post x `REG_B` coefficient in the triple-difference Poisson model of the local share (IJV x domain, domain x year and IJV x year fixed effects; anticipation window as its own term) is positive with a Holm-adjusted one-sided p from the cluster score bootstrap by dyad below 0.05, and the core checks hold (pre-trend rule; same sign in the fractional logit and linear models; same sign with the alternative regulatory list; same sign under the 5-hires rule).
+
+The estimate is `r ci(b$H4a, "dyad")`, a change of `r pc(b$H4a)` in the local share of `REG_B` hiring in exposed IJVs after 2021, or `r pp(b$H4a)` at the exposed `REG_B` mean of 2010 to 2015 (`r e3(b$H4a$pp_ref)`). The bootstrap p-value is `r pv(F$p1[["H4a"]])` with `r b$H4a$boot_clusters` dyads, Holm-adjusted `r pv(F$holm[["H4a"]])`. The test rests on `r b$H4a$exposed_reg_ijvs_both` exposed IJVs in `r b$H4a$exposed_reg_pairs_both` pairs that contribute `REG_B` cells in both periods. Verdict: **`r v[["H4a"]]`**. The trend-adjusted estimate is `r sprintf("%s [%s, %s]", e3(es4$trend_adj$estimate), e3(es4$trend_adj$ci_low), e3(es4$trend_adj$ci_high))` (one-sided bootstrap p `r pv(es4$trend_adj$p_boot_pos)`). The upper end of the interval rules out, with 95 percent confidence, a rise of more than about `r e1(b$H4a$pct_high)` percent in the local share of regulatory hiring, which includes the rises of 23 to 26 percent that the plan's simulation could detect with 80 percent power; smaller rises cannot be ruled out.
+
+### H4b (S13, channel of the regulatory response)
+
+Criterion: test (i), the exposed x post x `REG_B` coefficient for independent local hires (offset `n_geo`, IJVs with a host-country parent), positive with a Holm-adjusted bootstrap p below 0.05; condition (ii), the same coefficient for the local parent-origin share among local hires, must not be positive with a two-sided bootstrap p below 0.05; and H4a at least partially supported.
+
+Test (i) gives `r ci(b$H4bi, "dyad")` (`r pc(b$H4bi)`), one-sided bootstrap p `r pv(F$p1[["H4bi"]])`, two-sided `r pv(b$H4bi$p_boot2)`. The dyad-clustered interval excludes zero on the negative side, but the decisive bootstrap does not reject at the two-sided 5 percent level, so this is not classified as evidence against. Condition (ii) gives `r ci(b$H4bii, "dyad")` (two-sided bootstrap p `r pv(b$H4bii$p_boot2)`), based on `r b$H4bii$events_term1` local parent-origin hires in exposed `REG_B` cells after 2021. Verdict: **`r v[["H4b"]]`**. As the plan anticipated, condition (ii) has little power: its interval, `r pc(b$H4bii)`, is wide.
+
+### C1 (S13 mobility channel; competing-channel test)
+
+Criterion: on the IJV x level x year panel with IJV x level and level x year fixed effects, (a) the shock raises the local share and (b) lowers the share of international parent-origin hires from a foreign parent's home country, each one-sided, with p_C1 = max(p_a, p_b) Holm-adjusted below 0.05 and the core checks holding.
+
+Part (a) gives `r ci(b$C1a, "dyad")` (`r pc(b$C1a)`), one-sided bootstrap p for a rise `r pv(b$C1a$p_boot_pos)`; part (b) gives `r ci(b$C1b, "dyad")` (`r pc(b$C1b)`), one-sided p for a fall `r pv(b$C1b$p_boot_neg)`. So p_C1 = `r pv(F$p1[["C1"]])`, Holm-adjusted `r pv(F$holm[["C1"]])`. Verdict: **`r v[["C1"]]`**. The local share in exposed IJVs moved in the opposite direction to the prediction (two-sided bootstrap p = `r pv(b$C1a$p_boot2)`, so not evidence against by the plan's rule), and the level-specific estimates are negative at three of the four levels. Part (b) points in the predicted direction, a fall of about half in the home-country parent-origin share, but it rests on `r b$C1b$events_term1` such hires in treated cells and its interval is wide.
+
+```{r}
+#| results: asis
+tab("tab-s7-secondary")
+```
+
+The Rule C contrast of part (c) cannot be estimated as a finite coefficient: the control-linked IJVs show `r C1$base$C1c[term == "SHCL"]$events_term1` home-country parent-origin hires after 2021, and the fixed effects absorb them, so the estimate diverges (quasi-separation). The score-bootstrap test does not need a finite estimate and gives a two-sided p of `r pv(C1$base$C1c[term == "SHCL"]$p_boot2)`; read together with the tiny event count, it is no more than a hint that control-linked IJVs recorded fewer such transfers after 2021.
+
+## Exploratory: levels part of H1
+
+Reported apart, without a permutation test, adjustment or support label (pre-analysis plan rules, decision 7).
+
+```{r}
+#| results: asis
+tab("tab-s7-h1-levels-exploratory")
+```
+
+Hires into the executive and middle-management levels come from the parents' groups far more often than hires into the two junior levels (`r pc(LV$base)`), but the contrast cannot separate a coordination role from longer prior careers, which raise the chance of any prior parent position.
+
+## Robustness set (part B, section 5)
+
+```{r}
+#| results: asis
+tab("tab-s7-robustness-static")
+tab("tab-s7-robustness-shock")
+tab("tab-s7-robustness-c1")
+```
+
+```{r}
+#| results: asis
+if (!is.null(RB)) {
+  for (h in c("H1", "H2", "H3", "H4a", "H4b (i)", "C1 (a)", "C1 (b)"))
+    cat(sprintf("%s: the decisive term keeps the baseline sign in %d of %d robustness variants with an estimate.\n\n", h, nsame(h), nall(h)))
+}
+```
+
+```{r}
+#| include: false
+gb <- function(h, pat, t = NULL) { x <- RB[id == h & grepl(pat, variant)]; if (!is.null(t)) x <- x[term == t]; x[1] }
+lb1 <- gb("H1", "counted as independent .entrant window 3"); ub1 <- gb("H1", "counted as parent-origin .entrant window 3")
+lb3 <- gb("H3", "counted as local independent .entrant window 3"); ub3 <- gb("H3", "counted as local parent-origin .entrant window 3")
+rd1 <- gb("H1", "rd_core x score, available", "CD"); rb1 <- gb("H1", "baseline on the available-case")
+rd3 <- gb("H3", "host-country parent's rd_core", "CDH"); rb3 <- gb("H3", "baseline on the host-country-parent rd")
+g10 <- gb("H1", "role_k10"); rat1 <- gb("H1", "outside raters"); rat3 <- gb("H3", "outside raters")
+```
+
+Three robustness results bear on the reading of H1 and H3. First, the bounds for unobserved histories: counting every unknown history as an independent hire leaves the slopes positive (H1 `r ci(lb1, "twoway")`, H3 `r ci(lb3, "twoway")`), but counting every unknown history as parent-origin turns the point estimates negative, with intervals that include zero (H1 `r ci(ub1, "twoway")`, H3 `r ci(ub3, "twoway")`). The sign is therefore not identified without an assumption about who the unobserved hires are; the upper bound is extreme, because parent-origin hires are about 1.3 percent of observed hires, but the plan asks for the sign change to be stated, and it is. The share of unobserved histories itself is lower in domains with higher `coord_dependence` (robustness 16; `r ci(gb("H1", "history not observed", "CD"), "twoway")`), so the missing histories are not spread evenly across domains. Second, resource dependence does not absorb the coordination slope: with `rd_core` and its interaction added, the H1 slope is `r e3(rd1$estimate)` against `r e3(rb1$estimate)` on the same sample, and the H3 slope `r e3(rd3$estimate)` against `r e3(rb3$estimate)`, so the plan's reading rule (same sign, at least half the size) holds. Third, the grain and score alternatives keep the sign but not always the size: at the coarse `role_k10` function grain the H1 slope is `r ci(g10, "twoway")`, and with the outside raters' scores at the `role_k50` grain it is `r ci(rat1, "twoway")` per rater-scale point (H3 `r ci(rat3, "twoway")`). For H4a the decisive term changes sign in several variants, as expected for an estimate close to zero, and the placebo distribution puts `REG_B` at rank `r paste(PL$reg_rank, collapse = ",")` of `r PL$n` domains.
+
+```{r}
+#| include: false
+e13 <- if (is.null(RB)) NULL else RB[item == "13e" & grepl("threshold 10", variant) & decisive_term == TRUE]
+```
+
+The usability threshold of 10 employees (robustness 13e) leaves every estimate unchanged at three decimals. Under the 5-employee cell rule the added IJVs almost never form domain cells (H1 uses `r format(e13[id == "H1"]$cells_used, big.mark = ",")` cells against `r format(b$H1$cells_used, big.mark = ",")` in the baseline), so the check bears mainly on the level panel, where C1 (a) uses `r format(e13[id == "C1 (a)"]$cells_used, big.mark = ",")` cells and `r format(e13[id == "C1 (a)"]$ijvs, big.mark = ",")` IJVs against `r format(b$C1a$cells_used, big.mark = ",")` and `r format(b$C1a$ijvs, big.mark = ",")`.
+
+```{r}
+#| include: false
+e13b <- if (is.null(RB)) NULL else RB[item == "13b" & grepl("^core", variant) & decisive_term == TRUE]
+h2c <- e13b[id == "H2"]
+```
+
+In `core` (robustness 13b), which adds 2,184 IJVs that come mostly from the Capital IQ prior co-ownership route and that gate 4 kept out of the analysis sample because audits found them mostly sequential acquisitions (decision 6), the signs match the baseline except for the near-zero H4a estimate. The H2 slope is `r ci(h2c, "twoway")`, and its two-way interval excludes zero (one-sided p `r pv(h2c$p1_twoway)`). Under the plan this does not change the H2 verdict: robustness results cannot raise a classification, the decisive permutation test is not run for robustness variants, two-way errors over-rejected in the stage 5 simulation, and the change across the domain interquartile range (`r e1(h2c$pct_iqr)` percent) stays small by the plan's 5 percent reading.
+
+![Robustness set: decisive term under each variant](`r fig("fig-s7-robustness-forest")`)
+
+```{r}
+#| results: asis
+tab("tab-s7-placebo-domains")
+```
+
+![Placebo domains for H4a](`r fig("fig-s7-placebo-domains")`)
+
+```{r}
+#| results: asis
+if (file.exists(file.path(paths$tables, "tab-s7-stake-bands.md"))) tab("tab-s7-stake-bands")
+```
+
+## Surprises
+
+```{r}
+#| include: false
+rbn <- function(h, pat) if (is.null(RB)) NULL else RB[id == h & decisive_term == TRUE & grepl(pat, variant)]
+```
+
+Three results differ from what the plan predicted. They are named here with one candidate explanation each; none of the explanations has been tested.
+
+First, H2 finds no within-IJV gradient of the local share in local embeddedness, although the plan expected the clearest pattern there. One explanation is that the O\*NET ratings, which describe US occupations, transfer poorly for the contact-with-outsiders items used in `local_embeddedness`: task content within an occupation differs markedly across countries (`lewandowski2022technology`), and the plan found no validation of the work-context items outside the US. The raters' local-embeddedness scale agrees well with the O\*NET score (rho = 0.722), so the mismatch would have to lie in the step from occupational content to recruitment, not in the score itself.
+
+Second, the H3 slope is as large in IJVs without a host-country parent as in IJVs with one, so the boundary condition fails. One explanation is in the measure itself: local parent-origin counts prior positions at host-country units of any parent's group (gate 4, decision 8b), and foreign parents often have their own host-country subsidiaries; staff who combine intra-firm and local knowledge are also found in units without a local parent (`georgopoulos2024mediating`). The host-country-parent-only definition (robustness 13c) bears on this.
+
+Third, under C1 the local share of hires fell rather than rose in exposed IJVs after 2021. One explanation: the points-based system that ended free movement put EU and non-EU applicants on the same footing and lowered the skill and salary thresholds of the skilled-worker route (`homeoffice2020uks`), which may have widened recruitment from outside Europe for UK-hosted IJVs while closing it within Europe; the country of a prior position records where a hire came from, not nationality. This reading of the policy statement should be checked against its text before it enters the manuscript.
+
+## Departures from the pre-analysis plan
+
+Each departure is listed with its label under the deviation policy (part B, section 6). None changes a hypothesis, a measure, a threshold or a decision rule; the full list with reasons is in `reviews/gate-7-results.md`, which also proposes the dated entries for `docs/decisions.md`.
+
+```{r}
+#| results: asis
+dep <- data.frame(
+  Item = c("Offset of the geographic models", "H4 core check (c)", "Pre-trend core check for H4b and C1", "HonestDiD inputs", "Trend-adjusted estimate",
+           "Separation (H4b (ii), C1 (c), robustness rows)", "Permutation set", "Robustness 5", "Robustness 6 (kim2003global)", "Robustness 9 (continuous measure)",
+           "Robustness 10 (entrant windows)", "Robustness 13b (core)", "Robustness 13d (Capital IQ listing)", "Robustness 13d (owner basis)", "Robustness 14", "Robustness 17 for C1 (b)", "BoardEx cross-check (H1 levels)", "Word output"),
+  Label = c("accepted reading (gate 6, reading 3)", "reading", "reading", "reading", "reading", "forced deviation", "reading", "forced deviation (accepted at gate 6)",
+            "forced deviation (not run)", "forced deviation", "reading", "ran; reading stated", "ran; rule proposed, not yet accepted by the PI", "reading", "forced (design)", "forced deviation (not built)", "not run", "forced (software)"),
+  What = c("n_geo, not n_obs, as denominator and offset of H2, H4a, H4b (i) and C1",
+           "after the switch to the broad list, the narrow 16-code list serves as the alternative list",
+           "the pooled-lead rule applied to the H4b (i) outcome, and to both C1 parts",
+           "one pre-period (pooled lead), ten later periods; covariance from the unrestricted cluster score bootstrap",
+           "linear differential trend identified on 2010-2015 with separate indicators for 2016-2025",
+           "fixest 0.14 has no regressor-separation check; separated terms are flagged and the score test reported",
+           "permutation over the domains present in the estimation sample (96 of 98 for H1 and H3)",
+           "Revelio role_k10 functions in place of the nine project functions",
+           "the ordering is not recorded in the repository and needs a mapping decision",
+           "no panel without a regulatory carve-out; the narrow domain panel is used",
+           "entrants by place of education exist for the 3-year window only; windows 1 and 5 enter the unknown-history bounds",
+           "core adds 2,184 IJVs, mostly from the Capital IQ prior co-ownership route kept out of the analysis sample at gate 4 (decision 6); read as a check against adding mostly non-JV units",
+           "Capital IQ listing rule proposed, not yet accepted by the PI (flag_listed_any of code/R/03b_listing_ciq.R)",
+           "control group under the ultimate-owner basis derived at stage 7",
+           "the coverage ratio is IJV-year level and absorbed by IJV x year effects in H1 to H4 (sample restriction only)",
+           "n_intl_parent_home has no origin-window variant",
+           "BoardEx counts are not in the panels", "no flextable or pandoc for R: tables as .md and .tex"))
+knitr::kable(dep, format = "pipe")
+```
+
+## Limitations carried from earlier gates
+
+The O\*NET `coord_dependence` score correlates only rho = 0.134 with the outside raters' parent-coordination scale (local embeddedness 0.722), so H1 and H3 rest on a measure of coordination in general, not on dependence on the parents. Parent-origin hires are rare (about 1.3 percent of hires), so H1, H3 and H4b (ii) rest on few events and the Poisson models drop many IJV-years with no such hire. H4 rests on few exposed IJVs with regulatory cells in both periods (31 in 15 pairs at the gate 6 count; `r b$H4a$exposed_reg_ijvs_both` in `r b$H4a$exposed_reg_pairs_both` pairs in the H4a estimation sample), and the pre-trend test has little power. A quarter of main-period hires (25.9 percent) have no observed history and leave every share denominator; the bounds of robustness 16 show how far that can move the static results. The frame holds surviving IJVs only, and the staffing tabulations of 2026-11-23 were seen before the measures were fixed (plan, part A5).
+
+## Software
+
+```{r}
+#| results: asis
+cat(sprintf("R %s; fixest %s; HonestDiD %s; modelsummary %s; data.table %s.", getRversion(), packageVersion("fixest"), packageVersion("HonestDiD"), packageVersion("modelsummary"), packageVersion("data.table")))
+```

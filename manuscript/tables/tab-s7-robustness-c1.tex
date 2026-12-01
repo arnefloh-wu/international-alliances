@@ -1,0 +1,86 @@
+\begin{table}
+\centering
+\begin{talltblr}[         %% tabularray outer open
+caption={Robustness set, C1 (part B, section 5 and the C1 block checks)},
+note{}={Poisson with offset; IJV x level and level x year fixed effects (level gradient rows add IJV x year); level panel mapping (a) unless the row says otherwise; 95 percent intervals clustered by dyad unless stated; bootstrap p from the cluster score bootstrap by dyad (999 draws). SH = exposed x post; SHM/SHP/SHO = shock at middle management, professional, operational minus executive; SHS = shock x seniority code; SHIE/SHNI = shock in GB-IE and other exposed IJVs.},
+]                     %% tabularray outer close
+{                     %% tabularray inner open
+colspec={Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]Q[]},
+hline{2}={1-16}{solid, black, 0.05em},
+hline{1}={1-16}{solid, black, 0.08em},
+hline{72}={1-16}{solid, black, 0.08em},
+column{1-16}={}{halign=l},
+}                     %% tabularray inner close
+Item & Test & Variant & Term & Estimator & Estimate [95\% CI] & CI basis & p (one-sided, predicted direction) & Bootstrap p (one-sided) & Percent change & pp & Cells used & IJVs & Exposed IJVs (dyads) & Same sign as baseline & Note \\
+1 & C1 (a) & fractional logit & SH & frac & -0.276 [-0.568, 0.016] & dyad & 0.968 &  &  & -3.13 & 46,010 & 2,254 & 263 (25) & TRUE &  \\
+1 & C1 (a) & linear, weighted & SH & lin & -0.035 [-0.073, 0.004] & dyad & 0.963 &  &  & -3.49 & 52,560 & 2,615 & 301 (26) & TRUE &  \\
+1 & C1 (a) & linear, unweighted & SH & linu & -0.038 [-0.064, -0.011] & dyad & 0.997 &  &  & -3.75 & 52,560 & 2,615 & 301 (26) & TRUE &  \\
+1 & C1 (b) & fractional logit & SH & frac & -0.849 [-1.832, 0.133] & dyad & 0.045 &  &  & -1.38 & 3,246 & 206 & 45 (16) & TRUE &  \\
+1 & C1 (b) & linear, weighted & SH & lin & -0.002 [-0.006, 0.001] & dyad & 0.108 &  &  & -0.24 & 52,560 & 2,615 & 301 (26) & TRUE &  \\
+1 & C1 (b) & linear, unweighted & SH & linu & -0.005 [-0.017, 0.007] & dyad & 0.220 &  &  & -0.47 & 52,560 & 2,615 & 301 (26) & TRUE &  \\
+3 & C1 (a) & clustered by dyad of all foreign parent countries (dyad\_all) & SH & pois & -0.058 [-0.120, 0.004] & dyad\_all & 0.966 &  & -5.6 & -3.48 & 51,638 & 2,581 & 294 (26) & TRUE &  \\
+3 & C1 (b) & clustered by dyad of all foreign parent countries (dyad\_all) & SH & pois & -0.710 [-1.503, 0.083] & dyad\_all & 0.039 &  & -50.8 & -1.82 & 3,246 & 206 & 45 (16) & TRUE &  \\
+4 & C1 (a) & 5-hires cell rule & SH & pois & -0.060 [-0.140, 0.020] & dyad & 0.929 & 0.951 & -5.8 & -3.53 & 22,467 & 1,708 & 204 (24) & TRUE &  \\
+4 & C1 (a) & 3-employee cell rule & SH & pois & -0.057 [-0.125, 0.011] & dyad & 0.950 & 0.956 & -5.5 & -3.44 & 58,959 & 2,667 & 303 (26) & TRUE &  \\
+4 & C1 (a) & 10-employee cell rule & SH & pois & -0.057 [-0.130, 0.016] & dyad & 0.936 & 0.944 & -5.5 & -3.37 & 38,307 & 2,081 & 246 (25) & TRUE &  \\
+4 & C1 (b) & 5-hires cell rule & SH & pois & -0.997 [-1.816, -0.178] & dyad & 0.009 & 0.056 & -63.1 & -1.48 & 1,681 & 129 & 29 (14) & TRUE &  \\
+4 & C1 (b) & 3-employee cell rule & SH & pois & -0.690 [-1.447, 0.068] & dyad & 0.037 & 0.109 & -49.8 & -1.90 & 3,580 & 233 & 49 (17) & TRUE &  \\
+4 & C1 (b) & 10-employee cell rule & SH & pois & -0.870 [-1.613, -0.128] & dyad & 0.011 & 0.113 & -58.1 & -1.56 & 2,636 & 159 & 34 (15) & TRUE &  \\
+10 & C1 (a) & entrants counted as local or international by place of education & SH & pois & -0.053 [-0.121, 0.015] & dyad & 0.937 & 0.950 & -5.2 & -2.99 & 52,184 & 2,584 & 294 (26) & TRUE &  \\
+11 & C1 (a) & 831 IJVs filed in a parent's Revelio family dropped & SH & pois & -0.071 [-0.162, 0.021] & dyad & 0.934 & 0.925 & -6.8 & -3.86 & 43,540 & 2,243 & 254 (24) & TRUE &  \\
+11 & C1 (b) & 831 IJVs filed in a parent's Revelio family dropped & SH & pois & -0.071 [-0.987, 0.844] & dyad & 0.439 & 0.450 & -6.9 & -0.69 & 2,077 & 147 & 36 (14) & TRUE &  \\
+12 & C1 (a) & full period (formation year to 2025) & SH & pois & -0.051 [-0.126, 0.024] & dyad & 0.908 & 0.919 & -5.0 & -3.08 & 64,304 & 2,596 & 296 (26) & TRUE &  \\
+12 & C1 (a) & share of unmapped prior employers as control & SH & pois & -0.058 [-0.127, 0.012] & dyad & 0.947 & 0.960 & -5.6 & -3.47 & 51,638 & 2,581 & 294 (26) & TRUE &  \\
+12 & C1 (b) & full period (formation year to 2025) & SH & pois & -0.867 [-1.629, -0.105] & dyad & 0.013 & 0.101 & -58.0 & -1.91 & 4,288 & 218 & 47 (16) & TRUE &  \\
+12 & C1 (b) & share of unmapped prior employers as control & SH & pois & -0.624 [-1.396, 0.148] & dyad & 0.056 & 0.134 & -46.4 & -1.66 & 3,246 & 206 & 45 (16) & TRUE &  \\
+13a & C1 (a) & all parents in Revelio & SH & pois & -0.049 [-0.169, 0.072] & dyad & 0.787 & 0.839 & -4.7 & -3.83 & 17,673 & 865 & 105 (19) & TRUE &  \\
+13a & C1 (b) & all parents in Revelio & SH & pois & -0.838 [-1.501, -0.176] & dyad & 0.007 & 0.122 & -56.8 & -4.10 & 1,744 & 102 & 22 (11) & TRUE &  \\
+13b & C1 (a) & strategic subset & SH & pois & -0.036 [-0.087, 0.014] & dyad & 0.919 & 0.889 & -3.5 & -2.42 & 17,792 & 804 & 92 (18) & TRUE &  \\
+13b & C1 (a) & core (core\_main plus the core IJVs outside it) & SH & pois & -0.046 [-0.103, 0.011] & dyad & 0.942 & 0.954 & -4.5 & -2.87 & 69,337 & 3,288 & 489 (29) & TRUE &  \\
+13b & C1 (b) & strategic subset & SH & pois & -0.917 [-1.737, -0.097] & dyad & 0.014 & 0.092 & -60.0 & -2.42 & 1,770 & 102 & 24 (11) & TRUE &  \\
+13b & C1 (b) & core (core\_main plus the core IJVs outside it) & SH & pois & -0.531 [-1.079, 0.017] & dyad & 0.029 & 0.077 & -41.2 & -1.12 & 5,014 & 283 & 68 (18) & TRUE &  \\
+13d & C1 (a) & listed IJVs dropped (Orbis listing status) & SH & pois & -0.090 [-0.162, -0.018] & dyad & 0.993 & 0.969 & -8.6 & -4.82 & 48,249 & 2,478 & 283 (26) & TRUE &  \\
+13d & C1 (a) & S13 exposure on the ultimate owner's country (Orbis-sourced IJVs) & SH & pois & 0.061 [-0.052, 0.174] & dyad & 0.144 & 0.171 & 6.3 & 3.26 & 45,259 & 2,333 & 322 (79) & FALSE &  \\
+13d & C1 (a) & listed IJVs dropped, Orbis and Capital IQ listing status (flag\_listed\_any; Capital IQ listing rule proposed, not yet accepted by the PI) & SH & pois & -0.098 [-0.172, -0.024] & dyad & 0.995 & 0.984 & -9.3 & -5.18 & 47,614 & 2,463 & 282 (26) & TRUE & Capital IQ listing rule proposed, not yet accepted by the PI \\
+13d & C1 (b) & listed IJVs dropped (Orbis listing status) & SH & pois & -0.756 [-1.609, 0.097] & dyad & 0.041 & 0.144 & -53.0 & -2.60 & 3,074 & 200 & 42 (15) & TRUE &  \\
+13d & C1 (b) & S13 exposure on the ultimate owner's country (Orbis-sourced IJVs) & SH & pois & -1.281 [-1.856, -0.707] & dyad & <0.001 & 0.005 & -72.2 & -9.63 & 2,161 & 151 & 30 (14) & TRUE &  \\
+13d & C1 (b) & listed IJVs dropped, Orbis and Capital IQ listing status (flag\_listed\_any; Capital IQ listing rule proposed, not yet accepted by the PI) & SH & pois & -0.597 [-1.422, 0.228] & dyad & 0.077 & 0.182 & -44.9 & -2.42 & 2,980 & 198 & 41 (15) & TRUE & Capital IQ listing rule proposed, not yet accepted by the PI \\
+13e & C1 (a) & usability threshold 30 employees & SH & pois & -0.058 [-0.129, 0.012] & dyad & 0.947 & 0.959 & -5.7 & -3.50 & 50,384 & 2,284 & 269 (26) & TRUE &  \\
+13e & C1 (a) & usability threshold 10 employees & SH & pois & -0.058 [-0.128, 0.012] & dyad & 0.947 & 0.955 & -5.6 & -3.49 & 52,033 & 2,719 & 305 (26) & TRUE &  \\
+13e & C1 (b) & usability threshold 30 employees & SH & pois & -0.711 [-1.532, 0.110] & dyad & 0.044 & 0.127 & -50.9 & -1.82 & 3,236 & 202 & 45 (16) & TRUE &  \\
+13e & C1 (b) & usability threshold 10 employees & SH & pois & -0.710 [-1.530, 0.110] & dyad & 0.045 & 0.120 & -50.8 & -1.82 & 3,249 & 207 & 45 (16) & TRUE &  \\
+14 & C1 (a) & coverage ratio as control, 2015 on & SH & pois & -0.137 [-0.348, 0.073] & dyad & 0.900 & 0.933 & -12.8 & -10.79 & 23,714 & 1,870 & 185 (24) & TRUE &  \\
+14 & C1 (b) & coverage ratio as control, 2015 on & SH & pois & -1.260 [-2.641, 0.121] & dyad & 0.037 & 0.175 & -71.6 & -6.82 & 932 & 104 & 20 (9) & TRUE &  \\
+15a & C1 (a) & Ireland excluded (GB-IE IJVs dropped) & SH & pois & -0.059 [-0.130, 0.013] & dyad & 0.946 & 0.963 & -5.7 & -3.52 & 51,376 & 2,563 & 276 (25) & TRUE &  \\
+15a & C1 (a) & GB-IE placebo: shock in GB-IE IJVs (one pair: IJV-clustered, descriptive) & SHIE & pois & -0.031 [-0.139, 0.077] & ijv & 0.714 &  & -3.1 & -1.89 & 51,638 & 2,581 & 294 (26) &  &  \\
+15a & C1 (a) & GB-IE placebo: shock in GB-IE IJVs (one pair: IJV-clustered, descriptive) & SHNI & pois & -0.058 [-0.121, 0.005] & ijv & 0.965 &  & -5.7 & -3.51 & 51,638 & 2,581 & 294 (26) &  &  \\
+15a & C1 (b) & Ireland excluded (GB-IE IJVs dropped) & SH & pois & -0.755 [-1.576, 0.067] & dyad & 0.036 & 0.125 & -53.0 & -1.86 & 3,211 & 204 & 43 (15) & TRUE &  \\
+15a & C1 (b) & GB-IE placebo: shock in GB-IE IJVs (one pair: IJV-clustered, descriptive) & SHIE & pois & -0.173 [-1.020, 0.674] & ijv & 0.344 &  & -15.9 & -0.57 & 3,246 & 206 & 45 (16) &  &  \\
+15a & C1 (b) & GB-IE placebo: shock in GB-IE IJVs (one pair: IJV-clustered, descriptive) & SHNI & pois & -0.748 [-1.539, 0.042] & ijv & 0.032 &  & -52.7 & -1.88 & 3,246 & 206 & 45 (16) &  &  \\
+15b & C1 (a) & level gradient with IJV x year effects (difference from executive) & SHM & pois & -0.089 [-0.298, 0.119] & dyad & 0.800 &  & -8.5 & -5.34 & 40,154 & 1,782 & 212 (26) &  &  \\
+15b & C1 (a) & level gradient with IJV x year effects (difference from executive) & SHP & pois & -0.101 [-0.324, 0.122] & dyad & 0.813 &  & -9.6 & -6.02 & 40,154 & 1,782 & 212 (26) &  &  \\
+15b & C1 (a) & level gradient with IJV x year effects (difference from executive) & SHO & pois & -0.109 [-0.360, 0.142] & dyad & 0.803 &  & -10.3 & -6.47 & 40,154 & 1,782 & 212 (26) &  &  \\
+15b & C1 (a) & UK-hosted IJVs and their controls only & SH & pois & -0.213 [-0.395, -0.032] & dyad & 0.989 & 0.967 & -19.2 & -7.17 & 4,748 & 237 & 131 (17) & TRUE &  \\
+15b & C1 (b) & level gradient with IJV x year effects (difference from executive) & SHM & pois & 13.816 [8.460, 19.173] & dyad & 1.000 &  & 100,096,282.7 & 17,394,780.83 & 847 & 63 & 16 (10) &  & separated: no outcome event in treated cells \\
+15b & C1 (b) & level gradient with IJV x year effects (difference from executive) & SHP & pois & 13.142 [7.346, 18.938] & dyad & 1.000 &  & 50,982,857.7 & 8,859,825.89 & 847 & 63 & 16 (10) &  & separated: no outcome event in treated cells \\
+15b & C1 (b) & level gradient with IJV x year effects (difference from executive) & SHO & pois & 13.800 [8.235, 19.365] & dyad & 1.000 &  & 98,454,134.6 & 17,109,407.54 & 847 & 63 & 16 (10) &  & separated: no outcome event in treated cells \\
+15b & C1 (b) & UK-hosted IJVs and their controls only & SH & pois & -0.718 [-2.880, 1.445] & dyad & 0.242 & 0.247 & -51.2 & -0.77 & 262 & 23 & 16 (10) & TRUE &  \\
+15d & C1 (a) & announcement onset: 2016-2025 as the post period & SH & pois & -0.042 [-0.093, 0.009] & dyad & 0.946 & 0.960 & -4.1 & -2.53 & 51,638 & 2,581 & 294 (26) & TRUE &  \\
+15d & C1 (b) & announcement onset: 2016-2025 as the post period & SH & pois & -0.230 [-0.934, 0.473] & dyad & 0.259 & 0.294 & -20.6 & -0.73 & 3,246 & 206 & 45 (16) & TRUE &  \\
+15e & C1 (a) & placebo: onset 2013 on 2010-2015 data & SH & pois & 0.016 [-0.029, 0.061] & dyad & 0.244 & 0.284 & 1.6 & 1.00 & 11,597 & 1,331 & 133 (22) &  &  \\
+15e & C1 (a) & placebo: third-country parent-parent pairs as exposed & SH & pois & 0.047 [-0.004, 0.098] & dyad & 0.036 & 0.068 & 4.8 & 4.20 & 45,824 & 2,302 & 15 (15) &  &  \\
+15e & C1 (b) & placebo: onset 2013 on 2010-2015 data & SH & pois & -0.086 [-0.504, 0.333] & dyad & 0.341 & 0.365 & -8.2 & -0.91 & 362 & 52 & 13 (9) &  &  \\
+15e & C1 (b) & placebo: third-country parent-parent pairs as exposed & SH & pois &  &  &  &  &  &  &  &  &  &  & model failed \\
+15f & C1 (a) & IJVs formed before 2016 only & SH & pois & -0.060 [-0.133, 0.014] & dyad & 0.944 & 0.955 & -5.8 & -3.59 & 46,101 & 2,059 & 220 (24) & TRUE &  \\
+15f & C1 (b) & IJVs formed before 2016 only & SH & pois & -0.733 [-1.547, 0.082] & dyad & 0.039 & 0.128 & -51.9 & -1.86 & 2,987 & 168 & 38 (15) & TRUE &  \\
+C1 check & C1 (b) & all international parent-origin hires in place of the home-country ones & SH & pois & -0.648 [-1.042, -0.254] & dyad & <0.001 & 0.045 & -47.7 & -2.89 & 7,184 & 394 & 66 (19) & TRUE &  \\
+16 & C1 (a) & history not observed (n\_not\_obs / n\_hires) on the shock (selection check) & SH & pois & -0.056 [-0.117, 0.005] & dyad & 0.965 & 0.945 & -5.5 & -1.62 & 47,334 & 2,380 & 272 (25) &  &  \\
+17 & C1 (a) & origin window 1 year & SH & pois & -0.060 [-0.131, 0.012] & dyad & 0.949 & 0.954 & -5.8 & -3.61 & 50,811 & 2,573 & 294 (26) & TRUE &  \\
+17 & C1 (a) & origin window 5 years & SH & pois & -0.058 [-0.129, 0.013] & dyad & 0.945 & 0.956 & -5.6 & -3.47 & 51,793 & 2,581 & 294 (26) & TRUE &  \\
+17 & C1 (b) & origin windows 1 and 5 years & NA & pois &  &  &  &  &  &  &  &  &  &  & not built: n\_intl\_parent\_home has no window variant in the panels \\
+18 & C1 (a) & level mapping (b): executive 7, middle 5-6, professional 3-4, operational 1-2 & SH & pois & -0.056 [-0.125, 0.013] & dyad & 0.944 & 0.954 & -5.5 & -3.38 & 49,958 & 2,591 & 294 (26) & TRUE &  \\
+18 & C1 (a) & seven seniority codes as one linear term in the level gradient (IJV x year effects) & SHS & pois & 0.010 [-0.032, 0.053] & dyad & 0.317 &  & 1.0 & 0.65 & 55,679 & 1,749 & 205 (25) &  &  \\
+18 & C1 (b) & level mapping (b): executive 7, middle 5-6, professional 3-4, operational 1-2 & SH & pois & -0.846 [-1.565, -0.128] & dyad & 0.011 & 0.091 & -57.1 & -1.85 & 3,052 & 205 & 45 (17) & TRUE &  \\
+18 & C1 (b) & seven seniority codes as one linear term in the level gradient (IJV x year effects) & SHS & pois & -0.154 [-0.570, 0.261] & dyad & 0.230 &  & -14.3 & -2.71 & 1,075 & 61 & 13 (8) &  &  \\
+\end{talltblr}
+\end{table}
