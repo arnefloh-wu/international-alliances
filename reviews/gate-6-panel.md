@@ -193,6 +193,29 @@ Nothing else in Part B, section 5, lacks a column: robustness 1 to 3 and 15 use 
 - `code/R/04_estimate.R` and `code/R/functions/estimation.R` still model the function grain of the draft hypotheses; stage 7 should build on `code/R/functions/simulate_domain_panel.R`, whose helpers read the real panel's columns.
 - `code/R/08_feasibility_reg_cells.R` gave lookup codes to positions whose position-level code is `unknown`, `Retired` or `On Leave`; the panels treat them as missing (reading 5). The feasibility count is not rerun; the difference is small (10,943 hires over all years have no usable code).
 
+## Rebuild under pap-v1.1 (2026-12-01)
+
+Applied by the orchestrator after the approval with changes. The tag `pap-v1.1` (tag object 54c30d588816ebad268795cec6701b8345fe90a2) is on commit 97ddd20687e9970eadaa0c6f49d51d2eed01f4cb of `main`. Amendment (a) needed no code: the employee stocks already count everyone on 30 June from the formation year on, whatever the hire year, and the panels hold no stocks by origin class (correction of 2026-12-01 in `docs/decisions.md`; the sentence "These hires are not in any panel" in reading 6 means not as hire events). Amendment (b) is in `code/R/02_build_panel.R`, step 3. Every output is versioned `-v2`; stage 7 uses the `-v2` panels only.
+
+| Count | v1 (2026-11-26) | v2 (2026-12-01) |
+|---|---|---|
+| hires without a domain because the first position covers no 30 June (all years) | 0 | 77,755 |
+| hires without a domain, all reasons (all years) | 10,943 | 88,554 |
+| share of main-period hires without a domain | 0.25 percent | 2.63 percent |
+| main-period hires in the domain panels / in cells with at least 5 employees | 3,015,115 / 2,531,766 | 2,943,163 / 2,472,605 |
+| domain panel: cell-years, all years / main period | 2,474,677 / 1,840,799 | 2,470,783 / 1,837,407 |
+| domain panel: cells with at least 5 employees (IJVs) | 490,926 (6,597) | 490,926 (6,597) |
+| domain panel: cells with at least 5 hires (IJVs) | 122,839 (4,312) | 120,013 (4,277) |
+| domain-b panel: cell-years, all years / main period | 2,467,695 / 1,835,437 | 2,463,757 / 1,832,005 |
+| H1: cells / IJVs / IJV-years | 266,350 / 5,081 / 45,659 | 264,689 / 5,080 / 45,568 |
+| H1, 5-hires rule | 99,681 / 3,451 / 23,621 | 97,426 / 3,425 / 23,326 |
+| H2 | 325,163 / 6,400 / 56,617 | 323,111 / 6,398 / 56,508 |
+| H3 | 231,425 / 4,937 / 42,687 | 229,685 / 4,935 / 42,583 |
+| H4 (domain-b): cells / IJVs / IJV-years; controls in dyads | 90,013 / 2,302 / 19,283; 2,025 in 486 | 89,449 / 2,301 / 19,239; 2,024 in 485 |
+| H4 exposed IJVs with `REG_B` cells in both periods (pairs) | 31 (15) | 31 (15) |
+
+Unchanged: the level, level-b, seniority, function and role50 panels, the IJV and S13 counts, the lead-pooling display rule and the pooled origin shares over all main-period hires. Checks on v2: synthetic build 96 of 96 (three new checks for amendment b on case S20), real-panel schema 9 of 9 (`data/interim/panel-schema-check-v2-2026-12-01.md`), independent recomputation 79,469 of 79,469 hires agree on every window and the entrant flag (`data/interim/panel-recompute-check-v2-2026-12-01.md`). Counts from `data/interim/panel-structure-v2-2026-12-01.md` and `data/processed/sample-construction-log-v2.md`. No model was estimated and no outcome was tabulated.
+
 ## PI notes (filled in by the PI; applied by the orchestrator if status is APPROVED WITH CHANGES)
 
 Answers given in chat on 2026-12-01 and recorded in `docs/decisions.md` the same day.

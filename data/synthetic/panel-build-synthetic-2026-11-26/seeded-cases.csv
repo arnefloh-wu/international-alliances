@@ -36,3 +36,6 @@ S19 end before start,19,SYN00012,cat_w3,not_obs
 S20 first position without 30 June,20,SYN00003,year,2014
 S20 first position without 30 June,20,SYN00003,hire_in_spells,FALSE
 S20 first position without 30 June,20,SYN00003,onet_source,lookup
+S20 first position without 30 June,20,SYN00003,domain,
+S20 first position without 30 June,20,SYN00003,domain_b,
+S20 first position without 30 June,20,SYN00003,level,professional

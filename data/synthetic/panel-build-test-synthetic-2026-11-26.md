@@ -1,9 +1,9 @@
-# Panel build check (synthetic), 2026-11-26
+# Panel build check (synthetic), 2026-12-01
 
 Written by `code/R/tests/check_panel_build.R`.
 Simulated data only (`code/R/tests/synthetic_panel_build.R`, seed 20261126).
 
-Result: 93 of 93 checks pass.
+Result: 96 of 96 checks pass.
 
 |group                              |check                                                                                        |result |detail                                                             |
 |:----------------------------------|:--------------------------------------------------------------------------------------------|:------|:------------------------------------------------------------------|
@@ -47,6 +47,9 @@ Result: 93 of 93 checks pass.
 |S20 first position without 30 June |year = 2014                                                                                  |PASS   |got 2014                                                           |
 |S20 first position without 30 June |hire_in_spells = FALSE                                                                       |PASS   |got FALSE                                                          |
 |S20 first position without 30 June |onet_source = lookup                                                                         |PASS   |got lookup                                                         |
+|S20 first position without 30 June |domain = NA                                                                                  |PASS   |got NA                                                             |
+|S20 first position without 30 June |domain_b = NA                                                                                |PASS   |got NA                                                             |
+|S20 first position without 30 June |level = professional                                                                         |PASS   |got professional                                                   |
 |S01 repeated position ids          |spell copies removed (log)                                                                   |PASS   |3 copies seeded: 2 for the seeded person's duplicated row, 1 extra |
 |S01 repeated position ids          |history copies removed (log)                                                                 |PASS   |                                                                   |
 |S02 undated only position          |pairs without a dated position dropped (log)                                                 |PASS   |                                                                   |

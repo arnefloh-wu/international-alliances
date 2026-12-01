@@ -15,7 +15,7 @@
 # Mode "real": reads ONLY the parquet schemas (column names and types) of the
 # real panels in data/processed/ (no row is read, nothing is estimated;
 # real_data_lock) and runs the same schema comparison. Report (column names
-# only): data/interim/panel-schema-check-v1-2026-11-26.md.
+# only): data/interim/panel-schema-check-v2-2026-12-01.md.
 #
 # Run from the repository root:
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/tests/check_panel_build.R            # synthetic
@@ -147,13 +147,13 @@ if (MODE == "synthetic") {
   ok("schema", "synthetic level panel: every variable of the C1 and level models is present", !length(mv), paste(mv, collapse = ", "))
   out <- "data/synthetic/panel-build-test-synthetic-2026-11-26.md"
 } else {
-  f <- function(n) file.path(paths$processed, sprintf("panel-%s-v1.parquet", n))
+  f <- function(n) file.path(paths$processed, sprintf("panel-%s-%s.parquet", n, panel_config("real")$tag))
   compare_schema(schema_of(f("ijv-domain-year")), "real domain panel", expected_schema(), FORMULA_VARS$domain)
   compare_schema(schema_of(f("ijv-domain-b-year")), "real domain-b panel", expected_schema(), FORMULA_VARS$domain)
   hl <- schema_of(f("ijv-level-year"))
   mv <- setdiff(FORMULA_VARS$level, hl$column)
   ok("schema", "real level panel: every variable of the C1 and level models is present", !length(mv), paste(mv, collapse = ", "))
-  out <- file.path(paths$interim, "panel-schema-check-v1-2026-11-26.md")
+  out <- file.path(paths$interim, sprintf("panel-schema-check-%s-%s.md", panel_config("real")$tag, panel_config("real")$run))
 }
 RS <- rbindlist(res)
 writeLines(c(sprintf("# Panel build check (%s), %s", MODE, format(Sys.Date())), "",

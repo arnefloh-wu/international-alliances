@@ -17,8 +17,10 @@ part,step,n,unit,removed,rule
 3 Hires,"of these, hire year 2010 to 2025 (main period)",453,hires,"",earlier hires kept for the full-period check (main_period = 0)
 3 Hires,hires whose first position covers no 30 June (not in the spell table; occupation from the role lookup),1,hires,"",""
 3 Hires,people hired by two or more IJVs (a hire at each),1,people,"",""
-3 Hires,hires coded through the role lookup (onet_source = lookup),2,hires,"",""
+3 Hires,hires without a domain because the first position covers no 30 June (amendment pap-v1.1 b; out of the domain and domain-b panels),1,hires,"",""
+3 Hires,hires coded through the role lookup (onet_source = lookup; with a domain only if the position is in the spell table),2,hires,"",""
 3 Hires,"hires without a usable O*NET code (unknown, Retired, On Leave, missing): no domain",1,hires,"",""
+3 Hires,"hires without a domain (no usable code, or amendment b)",2,hires,"",""
 3 Hires,hires in occupations with imputed scores (score_imputed),7,hires,"",""
 3 Hires,hires without a Revelio seniority: no level,1,hires,"",""
 4 Histories,history positions read,"1,197",positions,"",""

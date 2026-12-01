@@ -337,23 +337,26 @@ Built by `code/R/12_rater_onet_comparison.R`. The rows and columns of `rater-sco
 ## Panels (stage 6, 2026-11-26)
 
 Built by `code/R/02_build_panel.R` (hire-level staffing frame and employee
-stocks) and `code/R/03_measures.R` (cell-year panels) under the approved
-pre-analysis plan pap-v1.0 (`reviews/gate-5-pre-analysis-plan.md`, A2 to A4,
-B0, B5), helpers in `code/R/functions/panel_build.R`, `measures.R`,
+stocks) and `code/R/03_measures.R` (cell-year panels) under the
+pre-analysis plan pap-v1.1 (`reviews/gate-5-pre-analysis-plan.md`, A2 to A4,
+B0, B5, plus the amendments of 2026-12-01 in `docs/decisions.md`), helpers in `code/R/functions/panel_build.R`, `measures.R`,
 `panel_ijv.R` and `resource_dependence.R`. Licensed, in `data/processed/`
-(gitignored). Counts at every step: `data/processed/sample-construction-log.md`.
+(gitignored). Counts at every step: `data/processed/sample-construction-log-v2.md`. Version
+v2 (2026-12-01) replaces v1 (2026-11-26): under amendment `pap-v1.1` (b), hires
+whose first position at the JV covers no 30 June have no `domain` or `domain_b`,
+so they leave the domain and domain-b panels; every other panel is unchanged.
 
 | File | Unit (key) | Use in the plan |
 |---|---|---|
-| `panel-ijv-domain-year-v1.parquet` | IJV x domain x year (`ijv_id`, `domain`, `year`); 98 domains, narrow `REG` carved out | H1, H2, H3; H4 with the narrow list (robustness) |
-| `panel-ijv-domain-b-year-v1.parquet` | IJV x domain x year; domains with the 22 broad-list codes carved out as `REG_B` | H4a, H4b (confirmatory measure since the feasibility rule of 2026-11-25) |
-| `panel-ijv-level-year-v1.parquet` | IJV x level x year (`level`, mapping a) | C1; levels part of H1 (exploratory) |
-| `panel-ijv-level-b-year-v1.parquet` | IJV x level x year (`level`, mapping b) | robustness 18b |
-| `panel-ijv-seniority-year-v1.parquet` | IJV x seniority (1 to 7) x year | robustness 18c (linear term) |
-| `panel-ijv-function-year-v1.parquet` | IJV x `fn` x year (Revelio `role_k10_v3`) | grain robustness 5 (stands in for the nine functions; see the gate 6 file) |
-| `panel-ijv-role50-year-v1.parquet` | IJV x `role_k50` x year | grain robustness 5; rater scores (robustness 6) |
-| `panel-ijv-attributes-v1.parquet` | IJV (`ijv_id`) | every IJV-level variable below, incl. those not repeated in the panels |
-| `panel-ijv-year-v1.parquet` | IJV x year | `staff_revelio`, `headcount_orbis_u`, `coverage_ratio` |
+| `panel-ijv-domain-year-v2.parquet` | IJV x domain x year (`ijv_id`, `domain`, `year`); 98 domains, narrow `REG` carved out | H1, H2, H3; H4 with the narrow list (robustness) |
+| `panel-ijv-domain-b-year-v2.parquet` | IJV x domain x year; domains with the 22 broad-list codes carved out as `REG_B` | H4a, H4b (confirmatory measure since the feasibility rule of 2026-11-25) |
+| `panel-ijv-level-year-v2.parquet` | IJV x level x year (`level`, mapping a) | C1; levels part of H1 (exploratory) |
+| `panel-ijv-level-b-year-v2.parquet` | IJV x level x year (`level`, mapping b) | robustness 18b |
+| `panel-ijv-seniority-year-v2.parquet` | IJV x seniority (1 to 7) x year | robustness 18c (linear term) |
+| `panel-ijv-function-year-v2.parquet` | IJV x `fn` x year (Revelio `role_k10_v3`) | grain robustness 5 (stands in for the nine functions; see the gate 6 file) |
+| `panel-ijv-role50-year-v2.parquet` | IJV x `role_k50` x year | grain robustness 5; rater scores (robustness 6) |
+| `panel-ijv-attributes-v2.parquet` | IJV (`ijv_id`) | every IJV-level variable below, incl. those not repeated in the panels |
+| `panel-ijv-year-v2.parquet` | IJV x year | `staff_revelio`, `headcount_orbis_u`, `coverage_ratio` |
 
 Rows: every cell-year with at least one employee on 30 June or at least one
 hire, from the IJV's formation year to 2025. `main_period` = 1 marks hire years
@@ -446,9 +449,9 @@ Attributes table only: `region`, `industry`, `formation_year_missing`,
 | role50 | `coord_dependence_rater`, `local_embeddedness_rater` | rater means per `role_k50` group (`rater-scores-2026-11-26.csv`; 1 to 5; both scales passed ICC(2,k) >= 0.70) |
 
 Interim files of `02_build_panel.R` (person level, gitignored):
-`data/interim/panel-hires-v1.parquet` (one row per hire with its
-classification), `panel-stock-<grain>-v1.parquet`, `panel-staff-ijv-year-v1.parquet`,
-`panel-families-v1.rds`, `panel-build-log-v1.csv`.
+`data/interim/panel-hires-v2.parquet` (one row per hire with its
+classification), `panel-stock-<grain>-v2.parquet`, `panel-staff-ijv-year-v2.parquet`,
+`panel-families-v2.rds`, `panel-build-log-v2.csv`.
 
 ### Synthetic twin (2026-11-26)
 
