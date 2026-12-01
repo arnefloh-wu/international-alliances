@@ -1,7 +1,13 @@
 # 02_build_panel.R
 # Stage 6 (/panel-build), step 1 of 2: hire-level staffing frame and employee
-# stocks, following the approved pre-analysis plan pap-v1.0
-# (reviews/gate-5-pre-analysis-plan.md, A2.1, A2.2, A3, A4, B0.1 to B0.3).
+# stocks, following the pre-analysis plan pap-v1.1: pap-v1.0
+# (reviews/gate-5-pre-analysis-plan.md, A2.1, A2.2, A3, A4, B0.1 to B0.3) plus the
+# amendments of 2026-12-01 (docs/decisions.md; reviews/gate-6-panel.md, PI notes).
+# Amendment (b): a hire whose first position at the JV covers no 30 June has no
+# position-level O*NET code and gets no domain (it leaves the domain and domain-b
+# panels); it stays in the level, seniority, function and role50 panels.
+# Amendment (a) needs no code: the employee stocks already count everyone employed
+# on 30 June from the formation year on, whenever they were hired.
 #
 # What it does
 #   1. Reads the matched dataset v3 (core_main, 7,460 IJVs), the parents and
@@ -10,7 +16,8 @@
 #      people in the spell table; hire years from the formation year to 2025
 #      (2010 to 2025 is the main period; earlier years stay for the full-period
 #      robustness check). Occupation from the position-level O*NET code, else the
-#      role lookup (onet_source); domain (SOC minor group, REG carved out),
+#      role lookup (onet_source; not for first positions without a 30 June,
+#      amendment b); domain (SOC minor group, REG carved out),
 #      domain_b (REG_B carved out, H4 grain), levels (mappings a and b), Revelio
 #      function (role_k10) and role_k50.
 #   3. Classifies every hire on the staffing frame of A2.2 for origin windows of
@@ -123,9 +130,16 @@ log_step(L, "3 Hires", "people hired by two or more IJVs (a hire at each)", H[, 
 
 # Occupation, domains, levels.
 attach_onet(H, onet, lookup); attach_occupation(H, occ)
+# Amendment pap-v1.1 (b), 2026-12-01: no domain for hires whose first position covers no
+# 30 June (no position-level O*NET code); onet_code and the imputation flag stay for the
+# restricted counts of the other grains.
+H[hire_in_spells == FALSE, `:=`(domain = NA_character_, domain_b = NA_character_)]
+log_step(L, "3 Hires", "hires without a domain because the first position covers no 30 June (amendment pap-v1.1 b; out of the domain and domain-b panels)",
+         H[hire_in_spells == FALSE, .N], "hires")
 H[, `:=`(level = level_of(seniority, "a"), level_b = level_of(seniority, "b"))]
-log_step(L, "3 Hires", "hires coded through the role lookup (onet_source = lookup)", H[onet_source == "lookup", .N], "hires")
+log_step(L, "3 Hires", "hires coded through the role lookup (onet_source = lookup; with a domain only if the position is in the spell table)", H[onet_source == "lookup", .N], "hires")
 log_step(L, "3 Hires", "hires without a usable O*NET code (unknown, Retired, On Leave, missing): no domain", H[is.na(onet_code), .N], "hires")
+log_step(L, "3 Hires", "hires without a domain (no usable code, or amendment b)", H[is.na(domain), .N], "hires")
 log_step(L, "3 Hires", "hires in occupations with imputed scores (score_imputed)", H[score_imputed_occ %in% TRUE, .N], "hires")
 log_step(L, "3 Hires", "hires without a Revelio seniority: no level", H[is.na(level), .N], "hires")
 

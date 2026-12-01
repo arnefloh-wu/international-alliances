@@ -1,6 +1,7 @@
 # panel_build.R
 # Helpers for the stage 6 panel build (code/R/02_build_panel.R and
-# code/R/03_measures.R), following the approved pre-analysis plan pap-v1.0
+# code/R/03_measures.R), following the pre-analysis plan pap-v1.1 (pap-v1.0 plus
+# the amendments of 2026-12-01, docs/decisions.md)
 # (reviews/gate-5-pre-analysis-plan.md, parts A2 to A4 and B0). The same
 # functions run on the synthetic inputs of code/R/tests/synthetic_panel_build.R
 # and, unchanged, on the real extracts. No function here estimates a model or
@@ -35,7 +36,7 @@ panel_config <- function(mode = c("real", "synthetic")) {
   mode <- match.arg(mode)
   if (mode == "real") {
     RUN <- "v3-2026-10-09"
-    list(mode = mode, tag = "v1",
+    list(mode = mode, tag = "v2", run = "2026-12-01",
       ijv       = file.path(paths$processed, sprintf("ijv-matched-%s.csv", RUN)),
       parents   = file.path(paths$processed, sprintf("ijv-parents-%s.csv", RUN)),
       groups    = file.path(paths$interim, sprintf("full-parent-groups-%s.csv", RUN)),
@@ -55,8 +56,8 @@ panel_config <- function(mode = c("real", "synthetic")) {
       rater     = file.path(paths$interim, "rater-scores-2026-11-26.csv"),
       interim   = paths$interim,
       out       = paths$processed,
-      log       = file.path(paths$processed, "sample-construction-log.md"),
-      summary   = file.path(paths$interim, "panel-structure-v1-2026-11-26.md"),
+      log       = file.path(paths$processed, "sample-construction-log-v2.md"),
+      summary   = file.path(paths$interim, "panel-structure-v2-2026-12-01.md"),
       K         = 8L)
   } else {
     d <- file.path("data", "synthetic", "panel-build-synthetic-2026-11-26")

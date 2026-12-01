@@ -1,4 +1,4 @@
-# Panel structure (synthetic), 2026-11-26
+# Panel structure (synthetic), 2026-12-01
 
 Written by `code/R/03_measures.R`. Structural counts only: denominators, cells, flags and the pooled share of each origin class over all hires of 2010 to 2025. Nothing is broken down by exposure, host-country parent, score, domain, level or year (real_data_lock; plan A5).
 
@@ -18,8 +18,8 @@ Written by `code/R/03_measures.R`. Structural counts only: denominators, cells, 
 
 |panel              |grain     | rows_all_years| ijvs_all_years| rows_main| ijvs_main| values_main| years_main| cells_emp5| ijvs_emp5| cells_hires5| ijvs_hires5| cells_emp3| cells_emp10| cells_emp5_obs1| cells_emp5_geo1| cells_emp5_local1| hires_main| hires_emp5|
 |:------------------|:---------|--------------:|--------------:|---------:|---------:|-----------:|----------:|----------:|---------:|------------:|-----------:|----------:|-----------:|---------------:|---------------:|-----------------:|----------:|----------:|
-|ijv-domain-year    |domain    |          1,334|             12|     1,177|        12|           8|         16|        185|        12|            0|           0|        494|           5|              71|              69|                53|        452|        135|
-|ijv-domain-b-year  |domain    |          1,308|             12|     1,154|        12|           8|         16|        188|        12|            0|           0|        487|           5|              73|              70|                52|        452|        142|
+|ijv-domain-year    |domain    |          1,333|             12|     1,176|        12|           8|         16|        185|        12|            0|           0|        494|           5|              71|              69|                53|        451|        135|
+|ijv-domain-b-year  |domain    |          1,307|             12|     1,153|        12|           8|         16|        188|        12|            0|           0|        487|           5|              73|              70|                52|        451|        142|
 |ijv-level-year     |level     |            772|             12|       664|        12|           4|         16|        318|        12|            1|           1|        448|          56|             143|             141|               104|        452|        308|
 |ijv-level-b-year   |level     |            707|             12|       613|        12|           4|         16|        304|        12|            2|           2|        419|          89|             152|             151|               109|        452|        328|
 |ijv-seniority-year |seniority |          1,138|             12|     1,000|        12|           7|         16|        229|        12|            0|           0|        528|           5|              84|              84|                59|        452|        159|
@@ -56,7 +56,7 @@ Written by `code/R/03_measures.R`. Structural counts only: denominators, cells, 
 
 | hires| not_obs| entrant| unknown| obs_unmapped| lookup| no_domain| no_level| imputed|
 |-----:|-------:|-------:|-------:|------------:|------:|---------:|--------:|-------:|
-|   453|  0.3333|  0.1038|  0.2296|       0.2185| 0.0044|    0.0022|   0.0022|  0.0132|
+|   453|  0.3333|  0.1038|  0.2296|       0.2185| 0.0044|    0.0044|   0.0022|  0.0132|
 
 ## Coverage ratio (IJV-years 2015 to 2025)
 

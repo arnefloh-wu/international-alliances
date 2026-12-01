@@ -192,6 +192,9 @@ expect("S19 end before start", 19, 12, "cat_w3", "not_obs")
 p20 <- jvpos(20, 3, "2014-01-06", "2014-03-28", role = 2); jvpos(20, 3, "2015-01-05", NA, role = 2)
 expect("S20 first position without 30 June", 20, 3, "year", 2014); expect("S20 first position without 30 June", 20, 3, "hire_in_spells", FALSE)
 expect("S20 first position without 30 June", 20, 3, "onet_source", "lookup")
+# Amendment pap-v1.1 (b): no domain for such a hire (out of the domain panels); it keeps its level.
+expect("S20 first position without 30 June", 20, 3, "domain", NA); expect("S20 first position without 30 June", 20, 3, "domain_b", NA)
+expect("S20 first position without 30 June", 20, 3, "level", "professional")
 
 # Bulk: 45 people per IJV with random careers (volume for the cell rule).
 u <- 1000

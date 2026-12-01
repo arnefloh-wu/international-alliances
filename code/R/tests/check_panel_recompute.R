@@ -9,7 +9,7 @@
 #
 # Run from the repository root after 02_build_panel.R (a few minutes):
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/tests/check_panel_recompute.R [n_ijv]
-# Output: data/interim/panel-recompute-check-v1-2026-11-26.md (agreement counts)
+# Output: data/interim/panel-recompute-check-v2-2026-12-01.md (agreement counts)
 
 source("code/R/00_setup.R")
 require_pkgs(c("arrow", "countrycode"))
@@ -22,7 +22,7 @@ par <- fread(file.path(paths$processed, sprintf("ijv-parents-%s.csv", RUN)), col
              na.strings = "", select = c("jv_bvdid", "parent_bvdid", "parent_rank"))
 grp <- fread(file.path(paths$interim, sprintf("full-parent-groups-%s.csv", RUN)), colClasses = list(character = "parent_bvdid"))
 S <- sample(ijv$jv_bvdid, N_IJV)
-H <- as.data.table(arrow::read_parquet(file.path(paths$interim, "panel-hires-v1.parquet"),
+H <- as.data.table(arrow::read_parquet(file.path(paths$interim, "panel-hires-v2.parquet"),
        col_select = c("jv_bvdid", "user_id", "hire_date", "year", "cat_w1", "cat_w3", "cat_w5", "entrant_e3")))[jv_bvdid %chin% S]
 users <- unique(H$user_id)
 hist <- rbindlist(lapply(list.files(file.path(paths$raw, "revelio-histories-full-2026-10-09"), "[.]parquet$", full.names = TRUE), function(f)
@@ -70,11 +70,11 @@ res <- rbindlist(lapply(S, function(j) {
   }))
 }))
 out <- c("# Independent recomputation of the staffing frame, 2026-11-26", "",
-  sprintf("Script `code/R/tests/check_panel_recompute.R`; %d IJVs drawn with seed 20261126; %s hires. Agreement with `data/interim/panel-hires-v1.parquet` (counts only):",
+  sprintf("Script `code/R/tests/check_panel_recompute.R`; %d IJVs drawn with seed 20261126; %s hires. Agreement with `data/interim/panel-hires-v2.parquet` (counts only):",
           N_IJV, format(nrow(res), big.mark = ",")), "",
   sprintf("- origin window 1 year: %s of %s hires agree", format(sum(res$ok1), big.mark = ","), format(nrow(res), big.mark = ",")),
   sprintf("- origin window 3 years: %s of %s hires agree", format(sum(res$ok3), big.mark = ","), format(nrow(res), big.mark = ",")),
   sprintf("- origin window 5 years: %s of %s hires agree", format(sum(res$ok5), big.mark = ","), format(nrow(res), big.mark = ",")),
   sprintf("- entrant flag (three years): %s of %s hires agree", format(sum(res$ok_ent), big.mark = ","), format(nrow(res), big.mark = ",")))
-writeLines(out, file.path(paths$interim, "panel-recompute-check-v1-2026-11-26.md"))
+writeLines(out, file.path(paths$interim, "panel-recompute-check-v2-2026-12-01.md"))
 cat(out, sep = "\n")

@@ -1,19 +1,20 @@
 # 03_measures.R
-# Stage 6 (/panel-build), step 2 of 2: cell-year panels of the approved
-# pre-analysis plan pap-v1.0 (reviews/gate-5-pre-analysis-plan.md, A2 to A4,
-# B0.1 to B0.4, robustness set of B5) from the outputs of 02_build_panel.R.
+# Stage 6 (/panel-build), step 2 of 2: cell-year panels of the pre-analysis
+# plan pap-v1.1 (reviews/gate-5-pre-analysis-plan.md, A2 to A4, B0.1 to B0.4,
+# robustness set of B5, plus the amendments of 2026-12-01 in docs/decisions.md)
+# from the outputs of 02_build_panel.R. Version v2 (v1 of 2026-11-26 is superseded).
 #
 # Panels (one row per IJV x grain x year with at least one employee on 30 June or
 # one hire; years from the formation year to 2025; main_period marks 2010 to 2025):
-#   panel-ijv-domain-year-v1.parquet     domain = SOC minor group, narrow REG carved out (H1 to H3; H4 narrow-list check)
-#   panel-ijv-domain-b-year-v1.parquet   domain = SOC minor group, broad REG_B carved out (H4 confirmatory grain)
-#   panel-ijv-level-year-v1.parquet      level, mapping (a) (C1; H1 levels, exploratory)
-#   panel-ijv-level-b-year-v1.parquet    level, mapping (b) (robustness 18b)
-#   panel-ijv-seniority-year-v1.parquet  Revelio seniority 1 to 7 (robustness 18c, linear term)
-#   panel-ijv-function-year-v1.parquet   fn = Revelio role_k10 function (grain robustness 5; see gate 6 file)
-#   panel-ijv-role50-year-v1.parquet     role_k50 = Revelio role_k50 group (grain robustness 5; rater scores, robustness 6)
-#   panel-ijv-attributes-v1.parquet      one row per IJV: every IJV-level variable
-#   panel-ijv-year-v1.parquet            one row per IJV-year: Revelio staff, Orbis headcount, coverage ratio
+#   panel-ijv-domain-year-v2.parquet     domain = SOC minor group, narrow REG carved out (H1 to H3; H4 narrow-list check)
+#   panel-ijv-domain-b-year-v2.parquet   domain = SOC minor group, broad REG_B carved out (H4 confirmatory grain)
+#   panel-ijv-level-year-v2.parquet      level, mapping (a) (C1; H1 levels, exploratory)
+#   panel-ijv-level-b-year-v2.parquet    level, mapping (b) (robustness 18b)
+#   panel-ijv-seniority-year-v2.parquet  Revelio seniority 1 to 7 (robustness 18c, linear term)
+#   panel-ijv-function-year-v2.parquet   fn = Revelio role_k10 function (grain robustness 5; see gate 6 file)
+#   panel-ijv-role50-year-v2.parquet     role_k50 = Revelio role_k50 group (grain robustness 5; rater scores, robustness 6)
+#   panel-ijv-attributes-v2.parquet      one row per IJV: every IJV-level variable
+#   panel-ijv-year-v2.parquet            one row per IJV-year: Revelio staff, Orbis headcount, coverage ratio
 # Counts: the staffing frame of A2.2 and the identities of A3 (code/R/functions/measures.R).
 #
 # real_data_lock and independence (CLAUDE.md rules 4 and 8; plan A5): no model is
@@ -26,8 +27,8 @@
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R            # real extracts
 #   "C:/Program Files/R/R-4.6.1/bin/Rscript.exe" code/R/03_measures.R synthetic  # simulated twin
 # Outputs (gitignored for real data): the panels above in data/processed/, the
-# sample-construction log data/processed/sample-construction-log.md and the
-# structure report data/interim/panel-structure-v1-2026-11-26.md.
+# sample-construction log data/processed/sample-construction-log-v2.md and the
+# structure report data/interim/panel-structure-v2-2026-12-01.md.
 
 source("code/R/00_setup.R")
 require_pkgs(c("arrow", "countrycode", "readxl"))
@@ -40,7 +41,7 @@ dir.create(cfg$out, showWarnings = FALSE, recursive = TRUE)
 t0 <- Sys.time()
 say <- function(...) message(format(Sys.time(), "%H:%M:%S"), " ", sprintf(...))
 f_in <- function(name) file.path(cfg$interim, sprintf("panel-%s-%s.parquet", name, cfg$tag))
-f_panel <- function(name) file.path(cfg$out, if (MODE == "real") sprintf("panel-%s-v1.parquet", name) else sprintf("panel-%s-%s.parquet", name, cfg$tag))
+f_panel <- function(name) file.path(cfg$out, if (MODE == "real") sprintf("panel-%s-%s.parquet", name, cfg$tag) else sprintf("panel-%s-%s.parquet", name, cfg$tag))
 L <- new_log()
 prev <- fread(file.path(cfg$interim, sprintf("panel-build-log-%s.csv", cfg$tag)), colClasses = "character", na.strings = NULL)
 L$rows <- split(prev, seq_len(nrow(prev)))
@@ -248,7 +249,7 @@ writeLines(c(sprintf("# Panel structure (%s), %s", MODE, format(Sys.Date())), ""
 # ---- 5. Sample-construction log ------------------------------------------------------------------
 LT <- log_table(L)
 writeLines(c("# Sample construction log: stage 6 panels", "",
-  sprintf("Produced by `code/R/02_build_panel.R` and `code/R/03_measures.R` (%s run, %s), following `reviews/gate-5-pre-analysis-plan.md` (pap-v1.0). Counts at every step from the matched frame (`core_main`) to the final panels, with the rule that removed each group of rows. Structural counts only.", MODE, format(Sys.Date())), "",
+  sprintf("Produced by `code/R/02_build_panel.R` and `code/R/03_measures.R` (%s run, %s), following `reviews/gate-5-pre-analysis-plan.md` (pap-v1.1: pap-v1.0 plus the amendments of 2026-12-01). Counts at every step from the matched frame (`core_main`) to the final panels, with the rule that removed each group of rows. Structural counts only.", MODE, format(Sys.Date())), "",
   "| Part | Step | n | Unit | Removed | Rule |", "|---|---|---|---|---|---|",
   LT[, sprintf("| %s | %s | %s | %s | %s | %s |", part, step, n, unit, fifelse(is.na(removed), "", removed), rule)], "",
   "## IJV subsets and S13 groups", "", kb(ijv_counts), "", kb(s13), "", "## Panels", "", kb(ST), "",

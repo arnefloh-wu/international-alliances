@@ -158,10 +158,10 @@ Rscript code/R/tests/test-functions.R                  # function checks, all sh
 | `11_rater_icc.R` | returned workbooks in `data/raw/rater-ratings/` | `data/interim/rater-scores-*.csv`, `rater-icc-log-*.md` (gitignored; Revelio group labels) |
 | `12_rater_onet_comparison.R` | `11_rater_icc.R`, `07_contingency_scores.R` | `data/interim/rater-onet-groups-*.csv`, `rater-onet-comparison-*.md` (gitignored; Revelio group labels) |
 | `tests/synthetic_panel_build.R` | nothing | `data/synthetic/panel-build-synthetic-2026-11-26/` (simulated inputs of the panel build with seeded failures and their expected results) |
-| `02_build_panel.R [synthetic]` | steps 09, 14, 12 (education), 07; `06_shock_exposure.R` | `data/interim/panel-hires-v1.parquet`, `panel-stock-<grain>-v1.parquet`, `panel-staff-ijv-year-v1.parquet`, `panel-build-log-v1.csv` (person level, gitignored); with `synthetic`, the same in the synthetic folder |
-| `03_measures.R [synthetic]` | `02_build_panel.R`, steps 15 (parent industry), 11 (rater scores), the OEWS download | `data/processed/panel-ijv-{domain,domain-b,level,level-b,seniority,function,role50}-year-v1.parquet`, `panel-ijv-attributes-v1.parquet`, `panel-ijv-year-v1.parquet`, `sample-construction-log.md`; `data/interim/panel-structure-v1-2026-11-26.md` (structural counts) |
-| `tests/check_panel_build.R [real]` | nothing (synthetic); the real panels (`real`, schema only) | `data/synthetic/panel-build-test-synthetic-2026-11-26.md`; `data/interim/panel-schema-check-v1-2026-11-26.md` |
-| `tests/check_panel_recompute.R [n_ijv]` | `02_build_panel.R` | `data/interim/panel-recompute-check-v1-2026-11-26.md` (agreement counts) |
+| `02_build_panel.R [synthetic]` | steps 09, 14, 12 (education), 07; `06_shock_exposure.R` | `data/interim/panel-hires-v2.parquet`, `panel-stock-<grain>-v2.parquet`, `panel-staff-ijv-year-v2.parquet`, `panel-build-log-v2.csv` (person level, gitignored); with `synthetic`, the same in the synthetic folder |
+| `03_measures.R [synthetic]` | `02_build_panel.R`, steps 15 (parent industry), 11 (rater scores), the OEWS download | `data/processed/panel-ijv-{domain,domain-b,level,level-b,seniority,function,role50}-year-v2.parquet`, `panel-ijv-attributes-v2.parquet`, `panel-ijv-year-v2.parquet`, `sample-construction-log-v2.md`; `data/interim/panel-structure-v2-2026-12-01.md` (structural counts) |
+| `tests/check_panel_build.R [real]` | nothing (synthetic); the real panels (`real`, schema only) | `data/synthetic/panel-build-test-synthetic-2026-11-26.md`; `data/interim/panel-schema-check-v2-2026-12-01.md` |
+| `tests/check_panel_recompute.R [n_ijv]` | `02_build_panel.R` | `data/interim/panel-recompute-check-v2-2026-12-01.md` (agreement counts) |
 | `06_ingest_external_jvs.R` | frame v3 and files in `data/raw/external/` | `data/interim/wrds-ijv-frame-v4-*.csv` |
 | `04_wrds_route_sizing.R` | WRDS | `data/interim/route-sizing-*.csv` (a one-off sizing exercise) |
 
